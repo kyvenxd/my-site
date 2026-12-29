@@ -1,3 +1,4 @@
+```js
 // Vercel Serverless Backend: GET /api/inspect?placeId=2753915549
 // Fetches live Roblox game info, screenshots, votes, badges + extracts promo codes & updates + generates AI How-to-Play guide (if GEMINI_API_KEY is set).
 
