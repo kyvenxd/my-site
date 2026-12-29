@@ -809,22 +809,61 @@ const TRADE_PROFILES = [
     ],
     match: (g) => Number(g.rootPlaceId) === 4520749081 || /king\s*legacy/i.test(g.name || ""),
     items: [
-      { id: "kl-dragon", name: "Dragon", type: "fruit", rarity: "mythical", value: 180, demand: 10 },
-      { id: "kl-dough", name: "Dough", type: "fruit", rarity: "mythical", value: 140, demand: 10 },
-      { id: "kl-phoenix", name: "Phoenix", type: "fruit", rarity: "mythical", value: 95, demand: 8 },
-      { id: "kl-gate", name: "Gate", type: "fruit", rarity: "mythical", value: 90, demand: 9 },
-      { id: "kl-toy", name: "Toy", type: "fruit", rarity: "mythical", value: 85, demand: 8 },
-      { id: "kl-gravity", name: "Gravity", type: "fruit", rarity: "legendary", value: 45, demand: 7 },
-      { id: "kl-magnet", name: "Magnet", type: "fruit", rarity: "legendary", value: 40, demand: 7 },
-      { id: "kl-flare", name: "Flare", type: "fruit", rarity: "rare", value: 20, demand: 6 },
-      { id: "kl-snow", name: "Snow", type: "fruit", rarity: "rare", value: 18, demand: 6 },
-      { id: "kl-ice", name: "Ice", type: "fruit", rarity: "uncommon", value: 12, demand: 7 },
-      { id: "kl-magma", name: "Magma", type: "fruit", rarity: "uncommon", value: 10, demand: 6 },
-      { id: "kl-light", name: "Light", type: "fruit", rarity: "uncommon", value: 9, demand: 7 },
+      // Mythical
+      { id: "kl-erebus", name: "Erebus", type: "fruit", rarity: "mythical", value: 260, demand: 10 },
+      { id: "kl-pter", name: "Pteranodon", type: "fruit", rarity: "mythical", value: 220, demand: 9 },
+      { id: "kl-dragon", name: "Dragon", type: "fruit", rarity: "mythical", value: 185, demand: 10 },
+      // Legendary
+      { id: "kl-dough", name: "Dough", type: "fruit", rarity: "legendary", value: 145, demand: 10 },
+      { id: "kl-phoenix", name: "Phoenix", type: "fruit", rarity: "legendary", value: 105, demand: 9 },
+      { id: "kl-gate", name: "Gate", type: "fruit", rarity: "legendary", value: 95, demand: 9 },
+      { id: "kl-toy", name: "Toy", type: "fruit", rarity: "legendary", value: 90, demand: 8 },
+      { id: "kl-demon", name: "Demon", type: "fruit", rarity: "legendary", value: 85, demand: 8 },
+      { id: "kl-melody", name: "Melody", type: "fruit", rarity: "legendary", value: 78, demand: 7 },
+      { id: "kl-tree", name: "Tree", type: "fruit", rarity: "legendary", value: 72, demand: 7 },
+      // Epic
+      { id: "kl-venom", name: "Venom", type: "fruit", rarity: "mythical", value: 64, demand: 8 },
+      { id: "kl-soul", name: "Soul", type: "fruit", rarity: "legendary", value: 60, demand: 8 },
+      { id: "kl-gas", name: "Gas", type: "fruit", rarity: "legendary", value: 58, demand: 8 },
+      { id: "kl-snow", name: "Snow", type: "fruit", rarity: "legendary", value: 52, demand: 7 },
+      { id: "kl-ope", name: "Ope", type: "fruit", rarity: "legendary", value: 50, demand: 8 },
+      { id: "kl-magnet", name: "Magnet", type: "fruit", rarity: "legendary", value: 46, demand: 7 },
+      { id: "kl-gold", name: "Gold", type: "fruit", rarity: "legendary", value: 42, demand: 6 },
+      { id: "kl-rumble", name: "Rumble", type: "fruit", rarity: "legendary", value: 40, demand: 8 },
+      { id: "kl-mammoth", name: "Mammoth", type: "fruit", rarity: "legendary", value: 38, demand: 6 },
+      // Rare
+      { id: "kl-gravity", name: "Gravity", type: "fruit", rarity: "rare", value: 32, demand: 7 },
+      { id: "kl-leopard", name: "Leopard", type: "fruit", rarity: "rare", value: 30, demand: 7 },
+      { id: "kl-quake", name: "Quake", type: "fruit", rarity: "rare", value: 26, demand: 6 },
+      { id: "kl-string", name: "String", type: "fruit", rarity: "rare", value: 24, demand: 6 },
+      { id: "kl-love", name: "Love", type: "fruit", rarity: "rare", value: 22, demand: 6 },
+      { id: "kl-magma", name: "Magma", type: "fruit", rarity: "rare", value: 20, demand: 8 },
+      { id: "kl-light", name: "Light", type: "fruit", rarity: "rare", value: 18, demand: 8 },
+      { id: "kl-ice", name: "Ice", type: "fruit", rarity: "rare", value: 16, demand: 7 },
+      { id: "kl-flame", name: "Flame", type: "fruit", rarity: "rare", value: 14, demand: 6 },
+      { id: "kl-sand", name: "Sand", type: "fruit", rarity: "rare", value: 12, demand: 5 },
+      { id: "kl-dark", name: "Dark", type: "fruit", rarity: "rare", value: 12, demand: 6 },
+      { id: "kl-rubber", name: "Rubber", type: "fruit", rarity: "rare", value: 10, demand: 5 },
+      { id: "kl-buddha", name: "Buddha", type: "fruit", rarity: "rare", value: 15, demand: 7 },
+      // Uncommon
+      { id: "kl-barrier", name: "Barrier", type: "fruit", rarity: "uncommon", value: 7, demand: 4 },
+      { id: "kl-paw", name: "Paw", type: "fruit", rarity: "uncommon", value: 6, demand: 4 },
+      { id: "kl-tele", name: "Telekinesis", type: "fruit", rarity: "uncommon", value: 6, demand: 4 },
+      { id: "kl-shadow", name: "Shadow", type: "fruit", rarity: "uncommon", value: 5, demand: 4 },
+      // Common
+      { id: "kl-spin", name: "Spin", type: "fruit", rarity: "common", value: 2, demand: 2 },
+      { id: "kl-bomb", name: "Bomb", type: "fruit", rarity: "common", value: 2, demand: 2 },
+      { id: "kl-spike", name: "Spike", type: "fruit", rarity: "common", value: 1.5, demand: 1 },
+      { id: "kl-smoke", name: "Smoke", type: "fruit", rarity: "common", value: 1.5, demand: 1 },
+      { id: "kl-giraffe", name: "Giraffe", type: "fruit", rarity: "common", value: 1, demand: 1 },
+      { id: "kl-human", name: "Human", type: "fruit", rarity: "common", value: 1, demand: 1 },
+      // Gamepasses
       { id: "kl-notifier", name: "Fruit Notifier", type: "gamepass", rarity: "gamepass", value: 320, robux: 1999, demand: 9 },
+      { id: "kl-2x-money", name: "2x Beli", type: "gamepass", rarity: "gamepass", value: 130, robux: 450, demand: 9 },
       { id: "kl-coffin", name: "Coffin Boat", type: "gamepass", rarity: "gamepass", value: 120, robux: 500, demand: 8 },
       { id: "kl-pose", name: "Legacy Pose", type: "gamepass", rarity: "gamepass", value: 110, robux: 400, demand: 9 },
-      { id: "kl-2x-money", name: "2x Beli", type: "gamepass", rarity: "gamepass", value: 130, robux: 450, demand: 9 },
+      { id: "kl-storage", name: "Fruit Storage", type: "gamepass", rarity: "gamepass", value: 140, robux: 500, demand: 10 },
+      { id: "kl-bag", name: "Fruit Bag", type: "gamepass", rarity: "gamepass", value: 100, robux: 399, demand: 8 },
     ],
   },
   {
@@ -960,7 +999,7 @@ function getItemTag(it) {
   return `${it.rarity} • ${it.demand}/10`;
 }
 
-const GAME_IMG_CACHE_PREFIX = "bg_trade_imgs_v3_";
+const GAME_IMG_CACHE_PREFIX = "bg_trade_imgs_v4_";
 const BF_IMG_DIRECT = {
   "dragon-west": "https://static.wikia.nocookie.net/roblox-blox-piece/images/2/29/Dragon_Fruit.png",
   "dragon-east": "https://static.wikia.nocookie.net/roblox-blox-piece/images/4/4b/Dragon_%28East%29_Fruit.png",
