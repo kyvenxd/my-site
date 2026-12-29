@@ -893,6 +893,16 @@ body {
   border-color: var(--border);
 }
 .pass-open { font-size: 11px; color: var(--cyan); font-weight: 600; }
+.ai-shop-card { border-color: rgba(167, 139, 250, 0.3); }
+.ai-shop-output {
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(7, 10, 18, 0.55);
+  border: 1px solid var(--border);
+  font-size: 13.5px;
+  color: var(--text-soft);
+  line-height: 1.55;
+}
 
 /* Official Footer */
 .footer {

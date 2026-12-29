@@ -441,7 +441,7 @@ function renderSearchResults(query, results) {
   sec.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-function renderGamePasses(passes, fallbackIcon, sortMode = "price-asc") {
+function renderGamePasses(passes, fallbackIcon, sortMode = "price-asc", debugNote = "") {
   const list = Array.isArray(passes) ? passes.slice() : [];
   const onSale = list.filter((p) => p.isForSale);
   const totalRobux = onSale.reduce((sum, p) => sum + Number(p.price || 0), 0);
@@ -449,8 +449,8 @@ function renderGamePasses(passes, fallbackIcon, sortMode = "price-asc") {
   document.getElementById("tabPassCount").textContent = list.length;
   document.getElementById("passCount").textContent = `${list.length} found`;
   document.getElementById("passSummary").textContent = list.length
-    ? `${onSale.length} on sale • ${totalRobux.toLocaleString()} R$ total for all on-sale passes.`
-    : "No public gamepasses listed for this experience.";
+    ? `${onSale.length} on sale • ${totalRobux.toLocaleString()} R$ total for all on-sale Store passes.`
+    : "No public Store gamepasses returned by Roblox for this experience.";
 
   list.sort((a, b) => {
     if (sortMode === "name") return a.name.localeCompare(b.name);
@@ -464,7 +464,8 @@ function renderGamePasses(passes, fallbackIcon, sortMode = "price-asc") {
   const grid = document.getElementById("passesGrid");
   grid.innerHTML = "";
   if (!list.length) {
-    grid.innerHTML = `<p class="empty-note">No public gamepasses listed for this game.</p>`;
+    const dbgHtml = debugNote ? `<br /><small style="opacity:0.75">API status: ${esc(debugNote)}</small>` : "";
+    grid.innerHTML = `<p class="empty-note">No public Store gamepasses found.${dbgHtml}</p>`;
     return;
   }
 
@@ -634,7 +635,11 @@ function renderResult(data) {
 
   // Gamepasses
   const passSort = document.getElementById("passSortSelect")?.value || "price-asc";
-  renderGamePasses(data.gamePasses || [], g.iconUrl, passSort);
+  renderGamePasses(data.gamePasses || [], g.iconUrl, passSort, data.gamePassDebug || "");
+  const aiShopOut = document.getElementById("aiShopOutput");
+  if (aiShopOut) {
+    aiShopOut.innerHTML = `<p class="empty-note">Click <strong>Find In-Game Items</strong> to ask Gemini AI for ${esc(g.name)}'s known in-game Robux purchases (Developer Products, bundles, jumpscares, permanent items, etc.).</p>`;
+  }
 
   // Badges
   const badges = data.badges || [];
@@ -748,7 +753,42 @@ document.getElementById("clearChatBtn").onclick = () => {
 
 document.getElementById("passSortSelect").onchange = (e) => {
   if (currentPayload?.game) {
-    renderGamePasses(currentPayload.gamePasses || [], currentPayload.game.iconUrl, e.target.value);
+    renderGamePasses(currentPayload.gamePasses || [], currentPayload.game.iconUrl, e.target.value, currentPayload.gamePassDebug || "");
+  }
+};
+
+document.getElementById("aiShopBtn").onclick = async () => {
+  if (!currentPayload?.game) return;
+  const btn = document.getElementById("aiShopBtn");
+  const out = document.getElementById("aiShopOutput");
+  btn.disabled = true;
+  btn.textContent = "Searching…";
+  out.innerHTML = `<p class="empty-note">Asking Gemini AI for known in-game Robux purchases in ${esc(currentPayload.game.name)}…</p>`;
+
+  try {
+    const prompt = `List known in-game Robux items and Developer Products for this game (beyond Store Gamepasses): permanent items, combos/bundles, jumpscares/troll actions, skip stage, revives, VIP/boosts, with approximate Robux prices. Use bold bullet points. Say clearly if unsure; never invent fake items.`;
+    const res = await fetch("/api/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        question: prompt,
+        game: currentPayload.game,
+        badges: currentPayload.badges || [],
+        codes: currentPayload.codes || [],
+        history: [],
+      }),
+    });
+    const text = await res.text();
+    let data;
+    try { data = JSON.parse(text); }
+    catch { throw new Error("Backend /api/ask returned invalid response."); }
+    if (!res.ok || !data.answer) throw new Error(data.error || "Could not load AI shop list.");
+    out.innerHTML = formatChatMarkdown(data.answer);
+  } catch (err) {
+    out.innerHTML = `<p class="empty-note" style="color:var(--danger)">${esc(err.message)}</p>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Find In-Game Items";
   }
 };
 

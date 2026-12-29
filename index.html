@@ -265,22 +265,37 @@
 
       <!-- TAB: Gamepasses -->
       <section id="tab-gamepasses" class="tab-panel">
-        <div class="surface-card">
-          <div class="card-head pass-head">
-            <div>
-              <h3>Gamepasses &amp; Robux Prices</h3>
-              <p id="passSummary" class="section-sub">All official gamepasses listed for this experience.</p>
+        <div class="stack-col">
+          <div class="surface-card">
+            <div class="card-head pass-head">
+              <div>
+                <h3>Official Store Gamepasses</h3>
+                <p id="passSummary" class="section-sub">All public Store gamepasses listed on Roblox for this experience.</p>
+              </div>
+              <div class="pass-toolbar">
+                <select id="passSortSelect" class="pass-sort" aria-label="Sort gamepasses">
+                  <option value="price-asc">Price: Low to High</option>
+                  <option value="price-desc">Price: High to Low</option>
+                  <option value="name">Name: A to Z</option>
+                </select>
+                <span id="passCount" class="meta-pill pill-gold">0</span>
+              </div>
             </div>
-            <div class="pass-toolbar">
-              <select id="passSortSelect" class="pass-sort" aria-label="Sort gamepasses">
-                <option value="price-asc">Price: Low to High</option>
-                <option value="price-desc">Price: High to Low</option>
-                <option value="name">Name: A to Z</option>
-              </select>
-              <span id="passCount" class="meta-pill pill-gold">0</span>
+            <div id="passesGrid" class="passes-grid"></div>
+          </div>
+
+          <div class="surface-card ai-shop-card">
+            <div class="card-head pass-head">
+              <div>
+                <h3>In-Game Shop &amp; Robux Items <span class="meta-pill pill-violet">AI Estimate</span></h3>
+                <p class="section-sub">Includes Developer Products Roblox keeps private (Permanent Fruits, Jumpscares, Skip Stage, Revives, Bundles &amp; Combos). Verify exact prices in-game.</p>
+              </div>
+              <button id="aiShopBtn" class="btn-primary" type="button">Find In-Game Items</button>
+            </div>
+            <div id="aiShopOutput" class="ai-shop-output">
+              <p class="empty-note">Click <strong>Find In-Game Items</strong> to ask Gemini AI for this game's known in-game Robux purchases.</p>
             </div>
           </div>
-          <div id="passesGrid" class="passes-grid"></div>
         </div>
       </section>
 
