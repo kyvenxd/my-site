@@ -1,4 +1,4 @@
-// BloxGuide v2 — Official Roblox Game Inspector, Live Search, Codes, Gamepasses, AI Chat Q&A & Trade Calculator
+// BloxGuide v2 â€” Official Roblox Game Inspector, Live Search, Codes, Gamepasses, AI Chat Q&A & Trade Calculator
 
 const RECENT_KEY = "bloxguide_recent_v1";
 
@@ -48,7 +48,7 @@ function formatChatMarkdown(rawText) {
       closeList();
       continue;
     }
-    const ulMatch = trimmed.match(/^(?:[\*\-•])\s+(.+)$/);
+    const ulMatch = trimmed.match(/^(?:[\*\-â€¢])\s+(.+)$/);
     const olMatch = trimmed.match(/^\d+\.\s+(.+)$/);
     if (ulMatch) {
       if (listType !== "ul") {
@@ -91,11 +91,11 @@ function fmtCompact(n) {
 }
 
 function fmtDate(iso) {
-  if (!iso) return "—";
+  if (!iso) return "â€”";
   try {
     return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
   } catch {
-    return "—";
+    return "â€”";
   }
 }
 
@@ -142,7 +142,7 @@ function drawFeaturedCards(items) {
           <p>${esc(f.desc)}</p>
         </div>
       </div>
-      <span class="feat-go">Inspect Live →</span>
+      <span class="feat-go">Inspect Live â†’</span>
     `;
     btn.onclick = () => inspectGame(f.placeId);
     grid.appendChild(btn);
@@ -296,7 +296,7 @@ function resetChat(game) {
   document.getElementById("chatContextSub").textContent = `Answers grounded in live data for ${game.name}.`;
   appendChatMessage(
     "ai",
-    `Ask me anything about ${game.name} — how to start, tips, active codes, badges, or whether it's worth playing!`,
+    `Ask me anything about ${game.name} â€” how to start, tips, active codes, badges, or whether it's worth playing!`,
     "BloxGuide Assistant"
   );
 }
@@ -312,7 +312,7 @@ async function askQuestion(question) {
   sendBtn.disabled = true;
 
   appendChatMessage("user", q);
-  const thinking = appendChatMessage("ai", "Thinking…", "BloxGuide AI");
+  const thinking = appendChatMessage("ai", "Thinkingâ€¦", "BloxGuide AI");
 
   try {
     const res = await fetch("/api/ask", {
@@ -329,7 +329,7 @@ async function askQuestion(question) {
     const text = await res.text();
     let data;
     try { data = JSON.parse(text); }
-    catch { throw new Error("Backend /api/ask missing — add api/ask.js to GitHub."); }
+    catch { throw new Error("Backend /api/ask missing â€” add api/ask.js to GitHub."); }
     if (!res.ok || !data.answer) throw new Error(data.error || "Could not get answer.");
 
     const label = data.source === "gemini" ? "Gemini AI" : "Smart Assistant (Add GEMINI_API_KEY)";
@@ -358,12 +358,12 @@ function renderSearchResults(query, results) {
     const card = document.createElement("button");
     card.type = "button";
     card.className = "search-card";
-    const verified = g.creatorVerified ? ` <span class="verified-inline">✓</span>` : "";
+    const verified = g.creatorVerified ? ` <span class="verified-inline">âœ“</span>` : "";
     card.innerHTML = `
       <img src="${esc(g.iconUrl || "")}" alt="${esc(g.name)}" loading="lazy" />
       <div class="sc-info">
         <div class="sc-name" title="${esc(g.name)}">${esc(g.name)}</div>
-        <div class="sc-meta">by ${esc(g.creatorName || "Roblox Creator")}${verified} • ${g.likeRatio || 0}% 👍</div>
+        <div class="sc-meta">by ${esc(g.creatorName || "Roblox Creator")}${verified} â€¢ ${g.likeRatio || 0}% ðŸ‘</div>
         <div class="sc-stat">${fmtCompact(g.playing)} online</div>
       </div>
     `;
@@ -385,7 +385,7 @@ function renderGamePasses(passes, fallbackIcon, sortMode = "price-asc", debugNot
   document.getElementById("tabPassCount").textContent = list.length;
   document.getElementById("passCount").textContent = `${list.length} found`;
   document.getElementById("passSummary").textContent = list.length
-    ? `${onSale.length} on sale • ${totalRobux.toLocaleString()} R$ total for all on-sale Store passes.`
+    ? `${onSale.length} on sale â€¢ ${totalRobux.toLocaleString()} R$ total for all on-sale Store passes.`
     : "No public Store gamepasses returned by Roblox for this experience.";
 
   list.sort((a, b) => {
@@ -419,7 +419,7 @@ function renderGamePasses(passes, fallbackIcon, sortMode = "price-asc", debugNot
     } else if (p.price === 0) {
       priceCls += " pass-price-free";
       priceLabel = "Free";
-    } else {
+  } else {
       priceLabel = `${Number(p.price).toLocaleString()} R$`;
     }
 
@@ -430,7 +430,7 @@ function renderGamePasses(passes, fallbackIcon, sortMode = "price-asc", debugNot
         <div class="pass-desc" title="${esc(p.description || "")}">${esc(p.description || "Official Roblox gamepass")}</div>
         <div class="pass-price-row">
           <span class="${priceCls}">${esc(priceLabel)}</span>
-          <span class="pass-open">View →</span>
+          <span class="pass-open">View â†’</span>
         </div>
       </div>
     `;
@@ -468,10 +468,10 @@ function renderResult(data) {
   document.getElementById("gameTitle").textContent = g.name;
   document.getElementById("genreTag").textContent = g.genre || "Experience";
   document.getElementById("idTag").textContent = `Place ID ${g.rootPlaceId}`;
-  document.getElementById("serverTag").textContent = `Max ${g.maxPlayers || "—"} players`;
+  document.getElementById("serverTag").textContent = `Max ${g.maxPlayers || "â€”"} players`;
   document.getElementById("gameCreator").innerHTML =
     `by <strong>${esc(g.creatorName || "Roblox Creator")}</strong>` +
-    (g.creatorVerified ? ` <span class="verified-inline" title="Verified Creator">✓</span>` : "");
+    (g.creatorVerified ? ` <span class="verified-inline" title="Verified Creator">âœ“</span>` : "");
   document.getElementById("playLink").href = `https://www.roblox.com/games/${g.rootPlaceId}`;
 
   // KPI strip
@@ -487,7 +487,7 @@ function renderResult(data) {
   document.getElementById("metaCreator").textContent = g.creatorName || "Roblox Creator";
   document.getElementById("metaPlaceId").textContent = String(g.rootPlaceId);
   document.getElementById("metaUniverseId").textContent = String(g.universeId);
-  document.getElementById("metaServer").textContent = g.maxPlayers ? `${g.maxPlayers} players` : "—";
+  document.getElementById("metaServer").textContent = g.maxPlayers ? `${g.maxPlayers} players` : "â€”";
   document.getElementById("metaGenre").textContent = g.genre || "Experience";
 
   // Guide
@@ -524,10 +524,16 @@ function renderResult(data) {
     bestForEl.classList.add("hidden");
   }
 
-  // Show Trade Calc tab ONLY for Blox Fruits
-  const isBF = Number(g.rootPlaceId) === 2753915549 || Number(g.universeId) === 994732206 || /blox\s*fruits/i.test(g.name || "");
+  // Activate Trade Calc tab for supported trading games (or any game mentioning trading)
+  const tradeProfile = detectTradeProfile(g);
   const tradeTabBtn = document.getElementById("tradeTabBtn");
-  if (tradeTabBtn) tradeTabBtn.classList.toggle("hidden", !isBF);
+  if (tradeProfile) {
+    setActiveTradeProfile(tradeProfile);
+    tradeTabBtn?.classList.remove("hidden");
+  } else {
+    activeTradeProfile = null;
+    tradeTabBtn?.classList.add("hidden");
+  }
 
   // Description
   document.getElementById("gameDesc").textContent = g.description?.trim() || "(No description provided by the developer.)";
@@ -574,7 +580,7 @@ async function inspectGame(placeId) {
   document.getElementById("placeInput").value = String(placeId);
   document.getElementById("searchResultsSection").classList.add("hidden");
   document.getElementById("resultView").classList.add("hidden");
-  document.getElementById("loadingTitle").textContent = "Loading game details…";
+  document.getElementById("loadingTitle").textContent = "Loading game detailsâ€¦";
   document.getElementById("loadingSub").textContent = "Checking live players, screenshots, gamepasses, badges & AI guide.";
   document.getElementById("loadingView").classList.remove("hidden");
 
@@ -583,7 +589,7 @@ async function inspectGame(placeId) {
     const text = await res.text();
     let data;
     try { data = JSON.parse(text); }
-    catch { throw new Error("Backend /api/inspect missing — verify api/inspect.js on GitHub."); }
+    catch { throw new Error("Backend /api/inspect missing â€” verify api/inspect.js on GitHub."); }
     if (!res.ok || !data.game) throw new Error(data.error || "Could not inspect this game.");
     renderResult(data);
   } catch (err) {
@@ -597,7 +603,7 @@ async function searchByName(query) {
   const statusEl = document.getElementById("statusMsg");
   statusEl.textContent = "";
   document.getElementById("searchResultsSection").classList.add("hidden");
-  document.getElementById("loadingTitle").textContent = `Searching Roblox for "${query}"…`;
+  document.getElementById("loadingTitle").textContent = `Searching Roblox for "${query}"â€¦`;
   document.getElementById("loadingSub").textContent = "Fetching matching experiences, creators & active counts.";
   document.getElementById("loadingView").classList.remove("hidden");
 
@@ -606,7 +612,7 @@ async function searchByName(query) {
     const text = await res.text();
     let data;
     try { data = JSON.parse(text); }
-    catch { throw new Error("Backend /api/search missing — verify api/search.js on GitHub."); }
+    catch { throw new Error("Backend /api/search missing â€” verify api/search.js on GitHub."); }
     if (!res.ok) throw new Error(data.error || "Search failed.");
     renderSearchResults(query, data.results || []);
   } catch (err) {
@@ -722,7 +728,7 @@ const TRADE_ITEMS = [
   { id: "gp-fast-boats", name: "Fast Boats", code: "FB", type: "gamepass", rarity: "gamepass", value: 180000000, robux: 350, beli: 0, demand: 9 },
 
   // Permanent Fruits
-  { id: "perm-dragon", name: "Perm Dragon", code: "P★", type: "perm", rarity: "perm", value: 6500000000, robux: 5000, beli: 0, demand: 10 },
+  { id: "perm-dragon", name: "Perm Dragon", code: "Pâ˜…", type: "perm", rarity: "perm", value: 6500000000, robux: 5000, beli: 0, demand: 10 },
   { id: "perm-kitsune", name: "Perm Kitsune", code: "PK", type: "perm", rarity: "perm", value: 5160000000, robux: 4000, beli: 0, demand: 10 },
   { id: "perm-dough", name: "Perm Dough", code: "PD", type: "perm", rarity: "perm", value: 2670000000, robux: 2400, beli: 0, demand: 10 },
   { id: "perm-trex", name: "Perm T-Rex", code: "PT", type: "perm", rarity: "perm", value: 2550000000, robux: 2350, beli: 0, demand: 8 },
@@ -733,12 +739,209 @@ const TRADE_ITEMS = [
   { id: "perm-ice", name: "Perm Ice", code: "PI", type: "perm", rarity: "perm", value: 750000000, robux: 750, beli: 0, demand: 7 },
 ];
 
-const TRADE_ITEM_MAP = new Map(TRADE_ITEMS.map((it) => [it.id, it]));
+const TRADE_PROFILES = [
+  {
+    key: "blox-fruits",
+    badge: "BF",
+    kicker: "BLOX FRUITS â€¢ FRUITS â€¢ PERMS â€¢ GAMEPASSES",
+    title: "Blox Fruits Trade Calculator",
+    sub: "Compare fruits, permanent fruits, and gamepasses with live Win / Fair / Loss recommendations.",
+    unitLabel: "Beli",
+    hasBeliRule: true,
+    filters: [
+      { id: "all", label: "All" },
+      { id: "fruit", label: "Fruits" },
+      { id: "gamepass", label: "Gamepasses" },
+      { id: "perm", label: "Permanent" },
+    ],
+    match: (g) => Number(g.rootPlaceId) === 2753915549 || Number(g.universeId) === 994732206 || /blox\s*fruits/i.test(g.name || ""),
+    items: TRADE_ITEMS,
+  },
+  {
+    key: "adopt-me",
+    badge: "AM",
+    kicker: "ADOPT ME! â€¢ PETS â€¢ POTIONS â€¢ PASSES",
+    title: "Adopt Me! Trade Calculator",
+    sub: "Compare high-tier pets, potions, and gamepasses using community Frost/Elve point values.",
+    unitLabel: "Type",
+    hasBeliRule: false,
+    filters: [
+      { id: "all", label: "All" },
+      { id: "pet", label: "Pets" },
+      { id: "item", label: "Potions" },
+      { id: "gamepass", label: "Passes" },
+    ],
+    match: (g) => Number(g.rootPlaceId) === 920587237 || /adopt\s*me/i.test(g.name || ""),
+    items: [
+      { id: "am-bat-dragon", name: "Bat Dragon", type: "pet", rarity: "mythical", value: 305, demand: 10 },
+      { id: "am-shadow-dragon", name: "Shadow Dragon", type: "pet", rarity: "mythical", value: 215, demand: 10 },
+      { id: "am-frost-dragon", name: "Frost Dragon", type: "pet", rarity: "legendary", value: 100, demand: 10 },
+      { id: "am-giraffe", name: "Giraffe", type: "pet", rarity: "legendary", value: 135, demand: 9 },
+      { id: "am-owl", name: "Owl", type: "pet", rarity: "legendary", value: 78, demand: 10 },
+      { id: "am-parrot", name: "Parrot", type: "pet", rarity: "legendary", value: 62, demand: 9 },
+      { id: "am-crow", name: "Crow", type: "pet", rarity: "legendary", value: 52, demand: 9 },
+      { id: "am-evil-uni", name: "Evil Unicorn", type: "pet", rarity: "legendary", value: 50, demand: 9 },
+      { id: "am-arctic", name: "Arctic Reindeer", type: "pet", rarity: "legendary", value: 22, demand: 8 },
+      { id: "am-ssbd", name: "Strawberry Bat Dragon", type: "pet", rarity: "legendary", value: 12, demand: 10 },
+      { id: "am-turtle", name: "Turtle", type: "pet", rarity: "rare", value: 14, demand: 10 },
+      { id: "am-cow", name: "Cow", type: "pet", rarity: "rare", value: 13, demand: 10 },
+      { id: "am-kangaroo", name: "Kangaroo", type: "pet", rarity: "rare", value: 11, demand: 9 },
+      { id: "am-unicorn", name: "Unicorn", type: "pet", rarity: "uncommon", value: 2, demand: 8 },
+      { id: "am-fly-pot", name: "Fly Potion", type: "item", rarity: "rare", value: 1.8, robux: 295, demand: 9 },
+      { id: "am-ride-pot", name: "Ride Potion", type: "item", rarity: "uncommon", value: 1.1, robux: 130, demand: 10 },
+      { id: "am-vip", name: "VIP Pass", type: "gamepass", rarity: "gamepass", value: 5, robux: 640, demand: 6 },
+    ],
+  },
+  {
+    key: "king-legacy",
+    badge: "KL",
+    kicker: "KING LEGACY â€¢ FRUITS â€¢ PASSES",
+    title: "King Legacy Trade Calculator",
+    sub: "Compare fruits, legacy passes, and utility items with Win / Fair / Loss recommendations.",
+    unitLabel: "Rarity",
+    hasBeliRule: false,
+    filters: [
+      { id: "all", label: "All" },
+      { id: "fruit", label: "Fruits" },
+      { id: "gamepass", label: "Gamepasses" },
+    ],
+    match: (g) => Number(g.rootPlaceId) === 4520749081 || /king\s*legacy/i.test(g.name || ""),
+    items: [
+      { id: "kl-dragon", name: "Dragon", type: "fruit", rarity: "mythical", value: 180, demand: 10 },
+      { id: "kl-dough", name: "Dough", type: "fruit", rarity: "mythical", value: 140, demand: 10 },
+      { id: "kl-phoenix", name: "Phoenix", type: "fruit", rarity: "mythical", value: 95, demand: 8 },
+      { id: "kl-gate", name: "Gate", type: "fruit", rarity: "mythical", value: 90, demand: 9 },
+      { id: "kl-toy", name: "Toy", type: "fruit", rarity: "mythical", value: 85, demand: 8 },
+      { id: "kl-gravity", name: "Gravity", type: "fruit", rarity: "legendary", value: 45, demand: 7 },
+      { id: "kl-magnet", name: "Magnet", type: "fruit", rarity: "legendary", value: 40, demand: 7 },
+      { id: "kl-flare", name: "Flare", type: "fruit", rarity: "rare", value: 20, demand: 6 },
+      { id: "kl-snow", name: "Snow", type: "fruit", rarity: "rare", value: 18, demand: 6 },
+      { id: "kl-ice", name: "Ice", type: "fruit", rarity: "uncommon", value: 12, demand: 7 },
+      { id: "kl-magma", name: "Magma", type: "fruit", rarity: "uncommon", value: 10, demand: 6 },
+      { id: "kl-light", name: "Light", type: "fruit", rarity: "uncommon", value: 9, demand: 7 },
+      { id: "kl-notifier", name: "Fruit Notifier", type: "gamepass", rarity: "gamepass", value: 320, robux: 1999, demand: 9 },
+      { id: "kl-coffin", name: "Coffin Boat", type: "gamepass", rarity: "gamepass", value: 120, robux: 500, demand: 8 },
+      { id: "kl-pose", name: "Legacy Pose", type: "gamepass", rarity: "gamepass", value: 110, robux: 400, demand: 9 },
+      { id: "kl-2x-money", name: "2x Beli", type: "gamepass", rarity: "gamepass", value: 130, robux: 450, demand: 9 },
+    ],
+  },
+  {
+    key: "mm2",
+    badge: "MM2",
+    kicker: "MURDER MYSTERY 2 â€¢ ANCIENTS â€¢ GODLIES",
+    title: "MM2 Trade Calculator",
+    sub: "Compare Ancients, Godlies, and passes using Supreme-style community values.",
+    unitLabel: "Class",
+    hasBeliRule: false,
+    filters: [
+      { id: "all", label: "All" },
+      { id: "ancient", label: "Ancients" },
+      { id: "godly", label: "Godlies" },
+      { id: "gamepass", label: "Passes" },
+    ],
+    match: (g) => Number(g.rootPlaceId) === 142823291 || /murder\s*mystery|\bmm2\b/i.test(g.name || ""),
+    items: [
+      { id: "mm2-gingerscope", name: "Gingerscope", type: "ancient", rarity: "mythical", value: 16500, demand: 10 },
+      { id: "mm2-darkshot", name: "Darkshot", type: "godly", rarity: "mythical", value: 1460, demand: 9 },
+      { id: "mm2-darksword", name: "Darksword", type: "godly", rarity: "mythical", value: 1450, demand: 9 },
+      { id: "mm2-corrupt", name: "Corrupt", type: "ancient", rarity: "mythical", value: 850, demand: 9 },
+      { id: "mm2-harvester", name: "Harvester", type: "ancient", rarity: "legendary", value: 300, demand: 9 },
+      { id: "mm2-icep", name: "Icepiercer", type: "ancient", rarity: "rare", value: 210, demand: 8 },
+      { id: "mm2-candy", name: "Candy", type: "godly", rarity: "legendary", value: 160, demand: 8 },
+      { id: "mm2-bat", name: "Bat", type: "godly", rarity: "legendary", value: 140, demand: 8 },
+      { id: "mm2-sugar", name: "Sugar", type: "godly", rarity: "rare", value: 50, demand: 7 },
+      { id: "mm2-elite", name: "Elite Pass", type: "gamepass", rarity: "gamepass", value: 120, robux: 499, demand: 8 },
+      { id: "mm2-radio", name: "Radio Pass", type: "gamepass", rarity: "gamepass", value: 90, robux: 475, demand: 6 },
+    ],
+  },
+  {
+    key: "ps99",
+    badge: "PS99",
+    kicker: "PET SIMULATOR 99 â€¢ TITANICS â€¢ HUGES",
+    title: "Pet Sim 99 Trade Calculator",
+    sub: "Compare Titanics, Huges, Eggs, and Gamepasses using gem value estimates.",
+    unitLabel: "Class",
+    hasBeliRule: false,
+    filters: [
+      { id: "all", label: "All" },
+      { id: "titanic", label: "Titanics" },
+      { id: "huge", label: "Huges" },
+      { id: "gamepass", label: "Passes" },
+    ],
+    match: (g) => Number(g.rootPlaceId) === 8737899170 || /pet\s*simulator|\bps99\b/i.test(g.name || ""),
+    items: [
+      { id: "ps-titanic-cat", name: "Titanic Cat", type: "titanic", rarity: "mythical", value: 12000000000, demand: 10 },
+      { id: "ps-titanic-jelly", name: "Titanic Jelly", type: "titanic", rarity: "mythical", value: 9500000000, demand: 9 },
+      { id: "ps-huge-comp", name: "Huge Happy Computer", type: "huge", rarity: "legendary", value: 38000000, demand: 9 },
+      { id: "ps-huge-rock", name: "Huge Hell Rock", type: "huge", rarity: "legendary", value: 34000000, demand: 9 },
+      { id: "ps-huge-peacock", name: "Huge Peacock", type: "huge", rarity: "rare", value: 42000000, demand: 8 },
+      { id: "ps-huge-chef", name: "Huge Chef Cat", type: "huge", rarity: "rare", value: 55000000, demand: 8 },
+      { id: "ps-egg", name: "Exclusive Egg", type: "huge", rarity: "uncommon", value: 25000000, demand: 9 },
+      { id: "ps-super-drops", name: "Super Drops", type: "gamepass", rarity: "gamepass", value: 240000000, robux: 2400, demand: 10 },
+      { id: "ps-auto-farm", name: "Auto Farm", type: "gamepass", rarity: "gamepass", value: 45000000, robux: 175, demand: 9 },
+      { id: "ps-vip", name: "VIP Pass", type: "gamepass", rarity: "gamepass", value: 65000000, robux: 400, demand: 8 },
+    ],
+  },
+];
+
+function detectTradeProfile(game) {
+  const found = TRADE_PROFILES.find((p) => p.match(game));
+  if (found) return found;
+  const hay = `${game.name || ""} ${game.description || ""}`;
+  if (/\b(trad(?:e|ing|es)|value list|w\/f\/l|godly|huge pet|permanent fruit)\b/i.test(hay)) {
+    return {
+      key: "custom",
+      badge: "TRADE",
+      kicker: `${String(game.name || "ROBLOX").toUpperCase()} â€¢ CUSTOM TRADE CALCULATOR`,
+      title: "Trade Value Calculator",
+      sub: "Add any items and their values to check Win / Fair / Loss for this game.",
+      unitLabel: "Type",
+      hasBeliRule: false,
+      allowCustom: true,
+      filters: [{ id: "all", label: "All" }],
+      items: [],
+    };
+  }
+  return null;
+}
+
 const MAX_TRADE_SLOTS = 4;
+let activeTradeProfile = TRADE_PROFILES[0];
 let tradeGive = [];
 let tradeGet = [];
 let activePickerSide = "give";
 let activePickerFilter = "all";
+
+function setActiveTradeProfile(profile) {
+  activeTradeProfile = profile;
+  tradeGive = [];
+  tradeGet = [];
+  activePickerFilter = "all";
+  document.getElementById("tradeTabBadge").textContent = profile.badge;
+  document.getElementById("tradeKicker").textContent = profile.kicker;
+  document.getElementById("tradeTitle").textContent = profile.title;
+  document.getElementById("tradeSub").textContent = profile.sub;
+
+  const tabBar = document.getElementById("tradeFilterTabs");
+  tabBar.innerHTML = "";
+  (profile.filters || []).forEach((f, idx) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "filter-pill" + (idx === 0 ? " active" : "");
+    b.dataset.filter = f.id;
+    b.textContent = f.label;
+    b.onclick = () => {
+      activePickerFilter = f.id;
+      tabBar.querySelectorAll(".filter-pill").forEach((x) => x.classList.toggle("active", x === b));
+      renderTradePicker();
+    };
+    tabBar.appendChild(b);
+  });
+
+  const customRow = document.getElementById("customTradeRow");
+  customRow.classList.toggle("hidden", !profile.allowCustom);
+  renderTrade();
+}
 
 function fmtTradeVal(n) {
   const abs = Math.abs(Number(n || 0));
@@ -749,9 +952,9 @@ function fmtTradeVal(n) {
 }
 
 function getItemTag(it) {
-  if (it.type === "gamepass") return `${it.robux.toLocaleString()} R$ • Pass`;
-  if (it.type === "perm") return `${it.robux.toLocaleString()} R$ • Perm`;
-  return `${it.rarity} • ${it.demand}/10`;
+  if (it.type === "gamepass") return `${it.robux.toLocaleString()} R$ â€¢ Pass`;
+  if (it.type === "perm") return `${it.robux.toLocaleString()} R$ â€¢ Perm`;
+  return `${it.rarity} â€¢ ${it.demand}/10`;
 }
 
 function getTradeIconSvg(it) {
@@ -910,6 +1113,19 @@ function getTradeIconSvg(it) {
       <path d="M32 10v28M32 12l18 22H32z" fill="#fff" stroke="#0f172a" stroke-width="2.6" stroke-linejoin="round"/>
       <path d="M12 56c6-3 14-3 20 0s14 3 20 0" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
     `);
+  } else if (id.startsWith("mm2-")) {
+    // Sleek Godly / Ancient Knife or Gun silhouette
+    const isGun = id.includes("scope") || id.includes("shot") || id.includes("harvester") || id.includes("icep") || id.includes("sugar");
+    const col = id.includes("icep") ? "#38bdf8" : id.includes("ginger") ? "#f97316" : id.includes("dark") ? "#a855f7" : id.includes("candy") ? "#fb7185" : id.includes("corrupt") ? "#facc15" : "#22d3ee";
+    art = isGun
+      ? s(`<rect x="10" y="22" width="42" height="14" rx="4" fill="${col}" stroke="#0f172a" stroke-width="3"/><rect x="16" y="34" width="12" height="16" rx="3" fill="#475569" stroke="#0f172a" stroke-width="3"/><path d="M48 25l8-3v10l-8-3z" fill="#fde047" stroke="#0f172a" stroke-width="2"/>`)
+      : s(`<path d="M48 8L18 38l8 8L56 16z" fill="${col}" stroke="#0f172a" stroke-width="2.8" stroke-linejoin="round"/><path d="M12 32l20 20" stroke="#facc15" stroke-width="5" stroke-linecap="round"/><path d="M18 46L9 55" stroke="#334155" stroke-width="6" stroke-linecap="round"/>`);
+  } else if (id.includes("pot")) {
+    const col = id.includes("fly") ? "#38bdf8" : "#ec4899";
+    art = s(`<rect x="26" y="10" width="12" height="10" rx="3" fill="#fef3c7" stroke="#0f172a" stroke-width="2.5"/><path d="M24 20h16l10 22a10 10 0 0 1-9 14H23a10 10 0 0 1-9-14z" fill="${col}" stroke="#0f172a" stroke-width="3"/><ellipse cx="26" cy="36" rx="4" ry="7" fill="#fff" opacity=".3"/>`);
+  } else if (id.startsWith("am-") || id.startsWith("ps-")) {
+    const col = id.includes("shadow") ? "#475569" : id.includes("frost") ? "#38bdf8" : id.includes("bat") ? "#fb923c" : id.includes("owl") ? "#b45309" : id.includes("turtle") ? "#22c55e" : id.includes("parrot") ? "#ef4444" : id.includes("titanic") ? "#facc15" : "#a855f7";
+    art = s(`<circle cx="19" cy="19" r="7" fill="${col}" stroke="#0f172a" stroke-width="2.6"/><circle cx="45" cy="19" r="7" fill="${col}" stroke="#0f172a" stroke-width="2.6"/><rect x="13" y="20" width="38" height="33" rx="16" fill="${col}" stroke="#0f172a" stroke-width="3"/><circle cx="25" cy="34" r="3.4" fill="#fff"/><circle cx="25" cy="34" r="1.8" fill="#0f172a"/><circle cx="39" cy="34" r="3.4" fill="#fff"/><circle cx="39" cy="34" r="1.8" fill="#0f172a"/><path d="M27 43c2.5 2.5 7.5 2.5 10 0" fill="none" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/>`);
   } else {
     // Stylized Devil Fruit artwork tinted by rarity!
     const palette = {
@@ -944,7 +1160,7 @@ function renderTradeSide(side, items) {
       const slot = document.createElement("div");
       slot.className = `trade-slot trade-slot-filled r-${it.rarity}`;
       slot.innerHTML = `
-        <button class="slot-remove" type="button" aria-label="Remove ${esc(it.name)}">×</button>
+        <button class="slot-remove" type="button" aria-label="Remove ${esc(it.name)}">Ã—</button>
         <div class="item-orb">${getTradeIconSvg(it)}</div>
         <div class="slot-name" title="${esc(it.name)}">${esc(it.name)}</div>
         <div class="slot-val">${fmtTradeVal(it.value)}</div>
@@ -956,7 +1172,7 @@ function renderTradeSide(side, items) {
         renderTrade();
       };
       box.appendChild(slot);
-    } else {
+  } else {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "trade-slot trade-slot-empty";
@@ -975,15 +1191,21 @@ function renderTrade() {
   const getVal = tradeGet.reduce((s, it) => s + it.value, 0);
   const giveBeli = tradeGive.reduce((s, it) => s + (it.beli || 0), 0);
   const getBeli = tradeGet.reduce((s, it) => s + (it.beli || 0), 0);
-  const giveDem = tradeGive.length ? (tradeGive.reduce((s, it) => s + it.demand, 0) / tradeGive.length).toFixed(1) : "—";
-  const getDem = tradeGet.length ? (tradeGet.reduce((s, it) => s + it.demand, 0) / tradeGet.length).toFixed(1) : "—";
+  const giveDem = tradeGive.length ? (tradeGive.reduce((s, it) => s + it.demand, 0) / tradeGive.length).toFixed(1) : "â€”";
+  const getDem = tradeGet.length ? (tradeGet.reduce((s, it) => s + it.demand, 0) / tradeGet.length).toFixed(1) : "â€”";
 
   document.getElementById("giveTotalVal").textContent = fmtTradeVal(giveVal);
   document.getElementById("getTotalVal").textContent = fmtTradeVal(getVal);
-  document.getElementById("giveBeli").textContent = `Beli: ${giveBeli ? fmtTradeVal(giveBeli) : "0"}`;
-  document.getElementById("getBeli").textContent = `Beli: ${getBeli ? fmtTradeVal(getBeli) : "0"}`;
-  document.getElementById("giveDemand").textContent = `Demand: ${giveDem === "—" ? "—" : giveDem + "/10"}`;
-  document.getElementById("getDemand").textContent = `Demand: ${getDem === "—" ? "—" : getDem + "/10"}`;
+  const giveMeta = activeTradeProfile?.hasBeliRule
+    ? `Beli: ${giveBeli ? fmtTradeVal(giveBeli) : "0"}`
+    : `${tradeGive.length} / ${MAX_TRADE_SLOTS} items`;
+  const getMeta = activeTradeProfile?.hasBeliRule
+    ? `Beli: ${getBeli ? fmtTradeVal(getBeli) : "0"}`
+    : `${tradeGet.length} / ${MAX_TRADE_SLOTS} items`;
+  document.getElementById("giveBeli").textContent = giveMeta;
+  document.getElementById("getBeli").textContent = getMeta;
+  document.getElementById("giveDemand").textContent = `Demand: ${giveDem === "â€”" ? "â€”" : giveDem + "/10"}`;
+  document.getElementById("getDemand").textContent = `Demand: ${getDem === "â€”" ? "â€”" : getDem + "/10"}`;
 
   const verdictBox = document.getElementById("tradeVerdictBox");
   const vLabel = document.getElementById("verdictLabel");
@@ -1008,9 +1230,9 @@ function renderTrade() {
     vLabel.textContent = "ADD ITEMS";
     vDiff.textContent = "0";
     vPct.textContent = "Pick fruits or passes";
-    document.getElementById("meterStatusText").textContent = "Balanced — add items to calculate";
+    document.getElementById("meterStatusText").textContent = "Balanced â€” add items to calculate";
     recBox.className = "trade-rec";
-    recIcon.textContent = "⚖";
+    recIcon.textContent = "âš–";
     recTitle.textContent = "Ready to calculate";
     recText.textContent = "Click any empty slot above to add fruits, permanent fruits, or gamepasses and check if the trade is a Win, Fair, or Loss.";
     return;
@@ -1023,14 +1245,14 @@ function renderTrade() {
   vDiff.textContent = diff === 0 ? "0" : `${sign}${fmtTradeVal(diff)}`;
   vPct.textContent = `${diff >= 0 ? "+" : ""}${pct.toFixed(1)}% vs higher side`;
 
-  // Check if trading only physical fruits for the 40% Beli rule
+  // Check if trading only physical fruits for the 40% Beli rule (Blox Fruits)
   const hasPassOrPerm = [...tradeGive, ...tradeGet].some((it) => it.type !== "fruit");
   let beliWarning = "";
-  if (!hasPassOrPerm && tradeGive.length && tradeGet.length) {
+  if (activeTradeProfile?.hasBeliRule && !hasPassOrPerm && tradeGive.length && tradeGet.length) {
     const hi = Math.max(giveBeli, getBeli);
     const lo = Math.min(giveBeli, getBeli);
     if (hi > 0 && (hi - lo) / hi > 0.4) {
-      beliWarning = " Note: Beli gap exceeds 40% — add filler fruits in-game to unlock the trade button.";
+      beliWarning = " Note: Beli gap exceeds 40% â€” add filler fruits in-game to unlock the trade button.";
     }
   }
 
@@ -1039,7 +1261,7 @@ function renderTrade() {
   const passNote = gettingPass && !givingPass
     ? " You are turning fruits into a Robux item, which usually holds value better."
     : givingPass && !gettingPass
-      ? " You are giving real Robux items for physical fruits — make sure you get a strong overpay."
+      ? " You are giving real Robux items for physical fruits â€” make sure you get a strong overpay."
       : "";
 
   const demEdge = tradeGive.length && tradeGet.length ? Number(getDem) - Number(giveDem) : 0;
@@ -1054,7 +1276,7 @@ function renderTrade() {
     vLabel.textContent = "HUGE WIN";
     document.getElementById("meterStatusText").textContent = "Strongly in your favor";
     recBox.className = "trade-rec rec-win";
-    recIcon.textContent = "🚀";
+    recIcon.textContent = "ðŸš€";
     recTitle.textContent = "Recommendation: Take this trade immediately!";
     recText.textContent = `You gain ${fmtTradeVal(diff)} more value (${pct.toFixed(1)}% ahead).${passNote}${demNote}${beliWarning}`;
   } else if (pct >= 5) {
@@ -1062,7 +1284,7 @@ function renderTrade() {
     vLabel.textContent = "WIN";
     document.getElementById("meterStatusText").textContent = "In your favor";
     recBox.className = "trade-rec rec-win";
-    recIcon.textContent = "✅";
+    recIcon.textContent = "âœ…";
     recTitle.textContent = "Recommendation: Good trade (Win)";
     recText.textContent = `You come out ${fmtTradeVal(diff)} ahead.${passNote}${demNote}${beliWarning}`;
   } else if (pct <= -20) {
@@ -1070,24 +1292,24 @@ function renderTrade() {
     vLabel.textContent = "BIG LOSS";
     document.getElementById("meterStatusText").textContent = "Strongly against you";
     recBox.className = "trade-rec rec-loss";
-    recIcon.textContent = "⛔";
-    recTitle.textContent = "Recommendation: Decline — you are overpaying heavily";
+    recIcon.textContent = "â›”";
+    recTitle.textContent = "Recommendation: Decline â€” you are overpaying heavily";
     recText.textContent = `You lose ${fmtTradeVal(diff)} in value. Ask them to add higher-tier fruits or a gamepass.${passNote}${demNote}${beliWarning}`;
   } else if (pct <= -5) {
     verdictBox.className = "verdict-box verdict-loss";
     vLabel.textContent = "LOSS";
     document.getElementById("meterStatusText").textContent = "Slightly against you";
     recBox.className = "trade-rec rec-loss";
-    recIcon.textContent = "⚠️";
-    recTitle.textContent = "Recommendation: Overpay — ask for small adds";
+    recIcon.textContent = "âš ï¸";
+    recTitle.textContent = "Recommendation: Overpay â€” ask for small adds";
     recText.textContent = `You are down ${fmtTradeVal(diff)}. Ask them to add a Buddha/Portal or swap one item before accepting.${passNote}${demNote}${beliWarning}`;
   } else {
     verdictBox.className = "verdict-box verdict-fair";
     vLabel.textContent = "FAIR";
     document.getElementById("meterStatusText").textContent = "Even trade";
     recBox.className = "trade-rec rec-fair";
-    recIcon.textContent = "🤝";
-    recTitle.textContent = "Recommendation: Fair trade — pick what you use";
+    recIcon.textContent = "ðŸ¤";
+    recTitle.textContent = "Recommendation: Fair trade â€” pick what you use";
     recText.textContent = `Both sides are nearly equal (${sign}${fmtTradeVal(diff)} diff).${passNote}${demNote}${beliWarning}`;
   }
 }
@@ -1097,7 +1319,13 @@ function renderTradePicker() {
   const grid = document.getElementById("tradePickerGrid");
   grid.innerHTML = "";
 
-  const matches = TRADE_ITEMS.filter((it) => {
+  const sourceItems = activeTradeProfile?.items || [];
+  if (!sourceItems.length) {
+    grid.innerHTML = `<p class="empty-note">Use the custom item box above to enter any item name and value for ${esc(activeTradeProfile?.title || "this game")}.</p>`;
+    return;
+  }
+
+  const matches = sourceItems.filter((it) => {
     if (activePickerFilter !== "all" && it.type !== activePickerFilter) return false;
     if (q && !it.name.toLowerCase().includes(q) && !it.rarity.toLowerCase().includes(q)) return false;
     return true;
@@ -1112,7 +1340,7 @@ function renderTradePicker() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = `picker-item r-${it.rarity}`;
-    const sub = it.robux ? `${it.robux.toLocaleString()} R$ • ${it.type === "perm" ? "Perm" : "Pass"}` : it.rarity;
+    const sub = it.robux ? `${it.robux.toLocaleString()} R$ â€¢ ${it.type === "perm" ? "Perm" : "Pass"}` : it.rarity;
     btn.innerHTML = `
       <div class="picker-top">
         <div class="item-orb">${getTradeIconSvg(it)}</div>
@@ -1165,17 +1393,55 @@ document.getElementById("tradeClearBtn").onclick = () => {
 document.getElementById("tradeModalClose").onclick = closeTradePicker;
 document.getElementById("tradeModalBackdrop").onclick = closeTradePicker;
 document.getElementById("tradeSearchInput").oninput = renderTradePicker;
-document.querySelectorAll(".filter-pill").forEach((btn) => {
+document.getElementById("customItemAddBtn").onclick = () => {
+  const name = document.getElementById("customItemName").value.trim();
+  const val = Number(document.getElementById("customItemVal").value);
+  if (!name || !Number.isFinite(val) || val < 0) return;
+  const target = activePickerSide === "give" ? tradeGive : tradeGet;
+  if (target.length < MAX_TRADE_SLOTS) {
+    target.push({
+      id: `custom-${Date.now()}`,
+      name,
+      type: "item",
+      rarity: "rare",
+      value: val,
+      beli: 0,
+      demand: 7,
+    });
+    renderTrade();
+  }
+  document.getElementById("customItemName").value = "";
+  document.getElementById("customItemVal").value = "";
+  closeTradePicker();
+};
+
+document.querySelectorAll("[data-search-genre]").forEach((btn) => {
   btn.onclick = () => {
-    activePickerFilter = btn.dataset.filter;
-    document.querySelectorAll(".filter-pill").forEach((b) => b.classList.toggle("active", b === btn));
-    renderTradePicker();
+    document.getElementById("placeInput").value = btn.dataset.searchGenre;
+    searchByName(btn.dataset.searchGenre);
   };
 });
 
 document.querySelectorAll("[data-quick-game]").forEach((btn) => {
   btn.onclick = () => inspectGame(btn.dataset.quickGame);
 });
+
+const ROBLOX_FACTS = [
+  { tag: "HISTORY", title: "Started as DynaBlocks", text: "Roblox began in 2004 under the name DynaBlocks before switching to Roblox in 2005 and launching publicly in 2006." },
+  { tag: "ECONOMY", title: "Robux Replaced Tickets", text: "For years players earned free daily Tickets (Tix) alongside Robux, until Roblox retired Tix in 2016." },
+  { tag: "MILESTONE", title: "30B+ Visits Club", text: "Top hits like Brookhaven RP, Blox Fruits, and Adopt Me! have crossed tens of billions of visits from players worldwide." },
+  { tag: "CREATORS", title: "Millions of Games", text: "Every game on Roblox is built by creators using Roblox Studio and the Luau scripting language." },
+  { tag: "GENRES", title: "Obbies Came First", text: "Obstacle courses (obbys) were among the earliest popular game styles on Roblox and are still huge today." },
+  { tag: "TRADING", title: "In-Game Trading Economies", text: "Games like Blox Fruits, Adopt Me!, and MM2 grew massive player-run trading markets with rare collectibles." },
+];
+let factIdx = 0;
+document.getElementById("nextFactBtn").onclick = () => {
+  factIdx = (factIdx + 1) % ROBLOX_FACTS.length;
+  const f = ROBLOX_FACTS[factIdx];
+  document.getElementById("factTag").textContent = f.tag;
+  document.getElementById("factTitle").textContent = f.title;
+  document.getElementById("factText").textContent = f.text;
+};
 
 // Keyboard shortcuts: '/' focuses search, 'Escape' closes trade picker
 document.addEventListener("keydown", (e) => {
