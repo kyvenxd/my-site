@@ -3,165 +3,177 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BloxTier — Live Roblox Games Tier List & Charts</title>
+  <title>BloxGuide — Inspect Any Roblox Game &amp; How to Play</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
 </head>
 <body>
-  <div class="bg-glow bg-glow-1"></div>
-  <div class="bg-glow bg-glow-2"></div>
+  <div class="bg-glow g1"></div>
+  <div class="bg-glow g2"></div>
 
   <header class="topbar">
     <div class="container topbar-inner">
       <div class="brand">
-        <div class="brand-badge">BT</div>
+        <div class="brand-logo">BG</div>
         <div>
-          <h1>BloxTier</h1>
-          <p class="tagline">Live Roblox Tier List &amp; Player Charts</p>
+          <h1>BloxGuide</h1>
+          <p class="tagline">Roblox Game Inspector + AI How-to-Play</p>
         </div>
       </div>
-
-      <div class="status-group">
-        <span id="dataBadge" class="status-pill status-loading">
-          <span class="dot"></span> Loading…
-        </span>
-        <button id="refreshBtn" class="btn btn-ghost" title="Refresh live counts">↻ Refresh</button>
-      </div>
+      <span id="aiBadge" class="badge badge-neutral">Gemini Guide Ready</span>
     </div>
   </header>
 
   <main class="container main">
-    <!-- Summary KPI Cards -->
-    <section class="stats-grid" aria-label="Live summary">
-      <div class="stat-card">
-        <span class="stat-label">Tracked Games</span>
-        <strong id="kpiGames" class="stat-value">0</strong>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label">Players Online</span>
-        <strong id="kpiPlaying" class="stat-value accent-cyan">0</strong>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label">Total Joins (Visits)</span>
-        <strong id="kpiVisits" class="stat-value accent-gold">0</strong>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label">#1 Top Game</span>
-        <strong id="kpiTop" class="stat-value stat-value-sm">—</strong>
-      </div>
-    </section>
+    <!-- Hero Search -->
+    <section class="hero">
+      <h2>Paste any Roblox <span class="grad">Place ID</span> or URL</h2>
+      <p class="hero-sub">Get live player counts, visits, screenshots, badges, description, and a clear How-to-Play guide instantly.</p>
 
-    <!-- Controls Toolbar -->
-    <section class="toolbar">
-      <div class="view-tabs" role="tablist" aria-label="Display mode">
-        <button class="tab active" data-view="tier" role="tab" aria-selected="true">Tier List</button>
-        <button class="tab" data-view="charts" role="tab" aria-selected="false">Live Charts</button>
-        <button class="tab" data-view="table" role="tab" aria-selected="false">Leaderboard</button>
-      </div>
-
-      <div class="sort-group">
-        <label class="sort-label" for="sortSelect">Rank by:</label>
-        <select id="sortSelect" class="select">
-          <option value="playing">Players Online (Live)</option>
-          <option value="visits">Players Joined (Visits)</option>
-          <option value="likeRatio">Like Ratio (%)</option>
-        </select>
-      </div>
-
-      <input id="searchInput" class="input search-input" type="search" placeholder="Search games…" aria-label="Search games" />
-    </section>
-
-    <!-- Genre Filter Pills -->
-    <section id="genreBar" class="genre-bar" aria-label="Filter by genre"></section>
-
-    <!-- Add Game by Roblox Place ID (calls /api/lookup backend!) -->
-    <section class="lookup-card">
-      <form id="lookupForm" class="lookup-form">
-        <div class="lookup-text">
-          <strong>Add any Roblox game</strong>
-          <span>Paste a Place ID (from the Roblox game URL) to pull live stats from our backend API.</span>
-        </div>
-        <div class="lookup-controls">
-          <input id="placeIdInput" class="input" type="text" inputmode="numeric" placeholder="e.g. 2753915549" />
-          <button type="submit" id="addGameBtn" class="btn btn-primary">+ Add Game</button>
-        </div>
+      <form id="searchForm" class="search-box">
+        <input
+          id="placeInput"
+          type="text"
+          placeholder="Paste Place ID (e.g. 2753915549) or full roblox.com game URL…"
+          autocomplete="off"
+        />
+        <button id="inspectBtn" type="submit" class="btn-primary">Inspect Game</button>
       </form>
-      <p id="lookupStatus" class="lookup-status" role="status"></p>
-    </section>
 
-    <!-- View 1: Tier List (S / A / B / C / D) -->
-    <section id="view-tier" class="view active">
-      <div id="tierContainer" class="tier-list"></div>
-    </section>
-
-    <!-- View 2: Interactive Charts -->
-    <section id="view-charts" class="view">
-      <div class="charts-grid">
-        <div class="chart-card chart-wide">
-          <div class="chart-head">
-            <h2 id="barChartTitle">Top Games by Players Online</h2>
-            <span class="chart-sub">Auto-updates when you change the ranking metric</span>
-          </div>
-          <div class="chart-wrap chart-wrap-tall">
-            <canvas id="barChart"></canvas>
-          </div>
-        </div>
-        <div class="chart-card">
-          <div class="chart-head">
-            <h2>Share of Active Players</h2>
-            <span class="chart-sub">Top 6 vs. others</span>
-          </div>
-          <div class="chart-wrap">
-            <canvas id="donutChart"></canvas>
-          </div>
-        </div>
-        <div class="chart-card">
-          <div class="chart-head">
-            <h2>Total Visits Breakdown</h2>
-            <span class="chart-sub">By genre category</span>
-          </div>
-          <div class="chart-wrap">
-            <canvas id="genreChart"></canvas>
-          </div>
-        </div>
+      <div class="quick-picks">
+        <span class="quick-label">Try:</span>
+        <button class="chip" data-id="2753915549">Blox Fruits</button>
+        <button class="chip" data-id="4924922222">Brookhaven RP</button>
+        <button class="chip" data-id="6516141723">DOORS</button>
+        <button class="chip" data-id="17625359962">RIVALS</button>
+        <button class="chip" data-id="920587237">Adopt Me!</button>
+        <button class="chip" data-id="15101393044">Dress To Impress</button>
       </div>
+
+      <p id="statusMsg" class="status-msg" role="status"></p>
     </section>
 
-    <!-- View 3: Full Sortable Leaderboard Table -->
-    <section id="view-table" class="view">
-      <div class="table-card">
-        <div class="table-scroll">
-          <table class="leaderboard">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Tier</th>
-                <th>Game</th>
-                <th>Genre</th>
-                <th class="num">Players Online</th>
-                <th class="num">Total Visits</th>
-                <th class="num">Like %</th>
-                <th class="num">Action</th>
-              </tr>
-            </thead>
-            <tbody id="tableBody"></tbody>
-          </table>
-        </div>
-      </div>
+    <!-- Recent Lookups -->
+    <section id="recentWrap" class="recent-wrap hidden">
+      <span class="quick-label">Recent:</span>
+      <div id="recentList" class="recent-list"></div>
     </section>
+
+    <!-- Loading Skeleton -->
+    <section id="loadingView" class="loading-card hidden">
+      <div class="spinner"></div>
+      <p>Fetching live Roblox data &amp; generating guide…</p>
+    </section>
+
+    <!-- Full Game Result -->
+    <article id="resultView" class="result hidden">
+      <!-- Banner & Header -->
+      <section class="profile-card">
+        <div class="banner-wrap">
+          <img id="bannerImg" class="banner-img" alt="Game banner" />
+          <div class="banner-overlay"></div>
+          <div id="thumbStrip" class="thumb-strip"></div>
+        </div>
+
+        <div class="profile-body">
+          <img id="gameIcon" class="game-icon" alt="Game icon" />
+          <div class="profile-info">
+            <div class="profile-tags">
+              <span id="genreTag" class="pill pill-cyan">Genre</span>
+              <span id="idTag" class="pill pill-muted">Place ID</span>
+            </div>
+            <h2 id="gameTitle">Game Title</h2>
+            <p id="gameCreator" class="creator">by Creator</p>
+          </div>
+          <div class="profile-actions">
+            <a id="playLink" class="btn-play" href="#" target="_blank" rel="noopener noreferrer">▶ Play on Roblox</a>
+            <button id="shareBtn" class="btn-ghost" type="button">Copy ID</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Live Stats Grid -->
+      <section class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">Players Online</span>
+          <strong id="stPlaying" class="stat-val c-cyan">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Total Visits</span>
+          <strong id="stVisits" class="stat-val c-gold">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Like Ratio</span>
+          <strong id="stLikes" class="stat-val c-green">0%</strong>
+          <small id="stVotes" class="stat-sub">0 up / 0 down</small>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Favorites</span>
+          <strong id="stFavs" class="stat-val c-pink">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Max Server</span>
+          <strong id="stMax" class="stat-val">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Last Updated</span>
+          <strong id="stUpdated" class="stat-val stat-val-sm">—</strong>
+          <small id="stCreated" class="stat-sub">Created —</small>
+        </div>
+      </section>
+
+      <!-- Two-Column Detail Area -->
+      <section class="details-grid">
+        <!-- AI How-to-Play Guide -->
+        <div class="panel panel-guide">
+          <div class="panel-head">
+            <h3>How to Play &amp; Overview</h3>
+            <span id="guideSource" class="pill pill-purple">AI Guide</span>
+          </div>
+          <p id="guideSummary" class="guide-summary"></p>
+
+          <div class="guide-section">
+            <h4>Step-by-Step: How to Play</h4>
+            <ol id="guideSteps" class="guide-steps"></ol>
+          </div>
+
+          <div class="guide-section">
+            <h4>Pro Tips</h4>
+            <ul id="guideTips" class="guide-tips"></ul>
+          </div>
+
+          <div id="bestForBox" class="best-for"></div>
+        </div>
+
+        <!-- Original Description -->
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Official Description</h3>
+          </div>
+          <pre id="gameDesc" class="desc-text"></pre>
+        </div>
+      </section>
+
+      <!-- Badges Section -->
+      <section id="badgesSection" class="panel hidden">
+        <div class="panel-head">
+          <h3>Game Badges</h3>
+          <span id="badgeCount" class="pill pill-muted">0</span>
+        </div>
+        <div id="badgesGrid" class="badges-grid"></div>
+      </section>
+    </article>
   </main>
 
   <footer class="footer">
     <div class="container footer-inner">
-      <p>BloxTier uses live Roblox public APIs via Vercel serverless functions (<code>/api/games</code> &amp; <code>/api/lookup</code>).</p>
-      <p id="lastUpdated">Waiting for data…</p>
+      <p>Powered by official Roblox public APIs + Google Gemini via Vercel serverless backend (<code>/api/inspect</code>).</p>
+      <p>Enter any valid Roblox Place ID to inspect live data.</p>
     </div>
   </footer>
 
   <script src="app.js" defer></script>
 </body>
 </html>
-
