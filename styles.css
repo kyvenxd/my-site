@@ -565,70 +565,6 @@ body {
 .verified-inline { color: var(--cyan); font-weight: 800; }
 .sc-stat { font-size: 13px; font-weight: 700; color: var(--green); margin-top: 2px; }
 
-/* Explore Roblox Section */
-.explore-section { display: grid; gap: 18px; }
-.explore-bottom { align-items: stretch; }
-.genre-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-}
-.genre-tile {
-  cursor: pointer;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 14px;
-  padding: 18px 16px;
-  text-align: left;
-  color: #fff;
-  display: grid;
-  gap: 3px;
-  transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
-}
-.genre-tile:hover { transform: translateY(-3px); filter: brightness(1.1); box-shadow: 0 14px 28px rgba(0, 0, 0, 0.38); }
-.genre-tile span { font-family: "Plus Jakarta Sans", sans-serif; font-size: 16px; font-weight: 800; }
-.genre-tile small { font-size: 12px; opacity: 0.85; font-weight: 600; }
-.g-anime { background: linear-gradient(135deg, #be123c, #7c3aed); }
-.g-horror { background: linear-gradient(135deg, #1e1b4b, #4c1d95); }
-.g-rpg { background: linear-gradient(135deg, #0369a1, #1d4ed8); }
-.g-sim { background: linear-gradient(135deg, #047857, #0d9488); }
-.g-fps { background: linear-gradient(135deg, #b45309, #dc2626); }
-.g-obby { background: linear-gradient(135deg, #0284c7, #06b6d4); }
-.g-rp { background: linear-gradient(135deg, #a21caf, #db2777); }
-.g-tycoon { background: linear-gradient(135deg, #3f6212, #15803d); }
-
-.trading-links-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 10px;
-}
-.trading-link-card {
-  cursor: pointer;
-  text-align: left;
-  padding: 13px 14px;
-  border-radius: 13px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
-  color: inherit;
-  display: grid;
-  gap: 3px;
-  transition: transform 0.14s ease, border-color 0.14s ease;
-}
-.trading-link-card:hover { transform: translateY(-2px); border-color: var(--gold); }
-.trading-link-card strong { font-size: 14px; color: #f8fafc; }
-.trading-link-card span { font-size: 11.5px; color: var(--gold); font-weight: 600; }
-
-.facts-card { display: flex; flex-direction: column; justify-content: space-between; }
-.fact-body {
-  padding: 16px;
-  border-radius: 14px;
-  background: rgba(7, 10, 18, 0.58);
-  border: 1px solid var(--border);
-  display: grid;
-  gap: 8px;
-}
-.fact-body h4 { font-family: "Plus Jakarta Sans", sans-serif; font-size: 18px; color: #fff; }
-.fact-body p { font-size: 13.5px; color: var(--text-soft); line-height: 1.55; }
-
 .custom-trade-row {
   display: grid;
   grid-template-columns: 1.4fr 0.7fr auto;
@@ -1167,6 +1103,15 @@ body {
   inset: 0;
   background: radial-gradient(circle at 28% 18%, rgba(255, 255, 255, 0.22), transparent 55%);
   pointer-events: none;
+}
+.item-orb img.item-real-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 3px;
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.5));
 }
 .item-orb svg {
   width: 44px;

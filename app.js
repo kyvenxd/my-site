@@ -1,4 +1,4 @@
-// BloxGuide v2 â€” Official Roblox Game Inspector, Live Search, Codes, Gamepasses, AI Chat Q&A & Trade Calculator
+// BloxGuide v2 — Official Roblox Game Inspector, Live Search, Codes, Gamepasses, AI Chat Q&A & Trade Calculator
 
 const RECENT_KEY = "bloxguide_recent_v1";
 
@@ -48,7 +48,7 @@ function formatChatMarkdown(rawText) {
       closeList();
       continue;
     }
-    const ulMatch = trimmed.match(/^(?:[\*\-â€¢])\s+(.+)$/);
+    const ulMatch = trimmed.match(/^(?:[\*\-•])\s+(.+)$/);
     const olMatch = trimmed.match(/^\d+\.\s+(.+)$/);
     if (ulMatch) {
       if (listType !== "ul") {
@@ -91,11 +91,11 @@ function fmtCompact(n) {
 }
 
 function fmtDate(iso) {
-  if (!iso) return "â€”";
+  if (!iso) return "—";
   try {
     return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
   } catch {
-    return "â€”";
+    return "—";
   }
 }
 
@@ -142,7 +142,7 @@ function drawFeaturedCards(items) {
           <p>${esc(f.desc)}</p>
         </div>
       </div>
-      <span class="feat-go">Inspect Live â†’</span>
+      <span class="feat-go">Inspect Live →</span>
     `;
     btn.onclick = () => inspectGame(f.placeId);
     grid.appendChild(btn);
@@ -296,7 +296,7 @@ function resetChat(game) {
   document.getElementById("chatContextSub").textContent = `Answers grounded in live data for ${game.name}.`;
   appendChatMessage(
     "ai",
-    `Ask me anything about ${game.name} â€” how to start, tips, active codes, badges, or whether it's worth playing!`,
+    `Ask me anything about ${game.name} — how to start, tips, active codes, badges, or whether it's worth playing!`,
     "BloxGuide Assistant"
   );
 }
@@ -312,7 +312,7 @@ async function askQuestion(question) {
   sendBtn.disabled = true;
 
   appendChatMessage("user", q);
-  const thinking = appendChatMessage("ai", "Thinkingâ€¦", "BloxGuide AI");
+  const thinking = appendChatMessage("ai", "Thinking…", "BloxGuide AI");
 
   try {
     const res = await fetch("/api/ask", {
@@ -329,7 +329,7 @@ async function askQuestion(question) {
     const text = await res.text();
     let data;
     try { data = JSON.parse(text); }
-    catch { throw new Error("Backend /api/ask missing â€” add api/ask.js to GitHub."); }
+    catch { throw new Error("Backend /api/ask missing — add api/ask.js to GitHub."); }
     if (!res.ok || !data.answer) throw new Error(data.error || "Could not get answer.");
 
     const label = data.source === "gemini" ? "Gemini AI" : "Smart Assistant (Add GEMINI_API_KEY)";
@@ -358,12 +358,12 @@ function renderSearchResults(query, results) {
     const card = document.createElement("button");
     card.type = "button";
     card.className = "search-card";
-    const verified = g.creatorVerified ? ` <span class="verified-inline">âœ“</span>` : "";
+    const verified = g.creatorVerified ? ` <span class="verified-inline">✓</span>` : "";
     card.innerHTML = `
       <img src="${esc(g.iconUrl || "")}" alt="${esc(g.name)}" loading="lazy" />
       <div class="sc-info">
         <div class="sc-name" title="${esc(g.name)}">${esc(g.name)}</div>
-        <div class="sc-meta">by ${esc(g.creatorName || "Roblox Creator")}${verified} â€¢ ${g.likeRatio || 0}% ðŸ‘</div>
+        <div class="sc-meta">by ${esc(g.creatorName || "Roblox Creator")}${verified} • ${g.likeRatio || 0}% 👍</div>
         <div class="sc-stat">${fmtCompact(g.playing)} online</div>
       </div>
     `;
@@ -385,7 +385,7 @@ function renderGamePasses(passes, fallbackIcon, sortMode = "price-asc", debugNot
   document.getElementById("tabPassCount").textContent = list.length;
   document.getElementById("passCount").textContent = `${list.length} found`;
   document.getElementById("passSummary").textContent = list.length
-    ? `${onSale.length} on sale â€¢ ${totalRobux.toLocaleString()} R$ total for all on-sale Store passes.`
+    ? `${onSale.length} on sale • ${totalRobux.toLocaleString()} R$ total for all on-sale Store passes.`
     : "No public Store gamepasses returned by Roblox for this experience.";
 
   list.sort((a, b) => {
@@ -430,7 +430,7 @@ function renderGamePasses(passes, fallbackIcon, sortMode = "price-asc", debugNot
         <div class="pass-desc" title="${esc(p.description || "")}">${esc(p.description || "Official Roblox gamepass")}</div>
         <div class="pass-price-row">
           <span class="${priceCls}">${esc(priceLabel)}</span>
-          <span class="pass-open">View â†’</span>
+          <span class="pass-open">View →</span>
         </div>
       </div>
     `;
@@ -468,10 +468,10 @@ function renderResult(data) {
   document.getElementById("gameTitle").textContent = g.name;
   document.getElementById("genreTag").textContent = g.genre || "Experience";
   document.getElementById("idTag").textContent = `Place ID ${g.rootPlaceId}`;
-  document.getElementById("serverTag").textContent = `Max ${g.maxPlayers || "â€”"} players`;
+  document.getElementById("serverTag").textContent = `Max ${g.maxPlayers || "—"} players`;
   document.getElementById("gameCreator").innerHTML =
     `by <strong>${esc(g.creatorName || "Roblox Creator")}</strong>` +
-    (g.creatorVerified ? ` <span class="verified-inline" title="Verified Creator">âœ“</span>` : "");
+    (g.creatorVerified ? ` <span class="verified-inline" title="Verified Creator">✓</span>` : "");
   document.getElementById("playLink").href = `https://www.roblox.com/games/${g.rootPlaceId}`;
 
   // KPI strip
@@ -487,7 +487,7 @@ function renderResult(data) {
   document.getElementById("metaCreator").textContent = g.creatorName || "Roblox Creator";
   document.getElementById("metaPlaceId").textContent = String(g.rootPlaceId);
   document.getElementById("metaUniverseId").textContent = String(g.universeId);
-  document.getElementById("metaServer").textContent = g.maxPlayers ? `${g.maxPlayers} players` : "â€”";
+  document.getElementById("metaServer").textContent = g.maxPlayers ? `${g.maxPlayers} players` : "—";
   document.getElementById("metaGenre").textContent = g.genre || "Experience";
 
   // Guide
@@ -580,7 +580,7 @@ async function inspectGame(placeId) {
   document.getElementById("placeInput").value = String(placeId);
   document.getElementById("searchResultsSection").classList.add("hidden");
   document.getElementById("resultView").classList.add("hidden");
-  document.getElementById("loadingTitle").textContent = "Loading game detailsâ€¦";
+  document.getElementById("loadingTitle").textContent = "Loading game details…";
   document.getElementById("loadingSub").textContent = "Checking live players, screenshots, gamepasses, badges & AI guide.";
   document.getElementById("loadingView").classList.remove("hidden");
 
@@ -589,7 +589,7 @@ async function inspectGame(placeId) {
     const text = await res.text();
     let data;
     try { data = JSON.parse(text); }
-    catch { throw new Error("Backend /api/inspect missing â€” verify api/inspect.js on GitHub."); }
+    catch { throw new Error("Backend /api/inspect missing — verify api/inspect.js on GitHub."); }
     if (!res.ok || !data.game) throw new Error(data.error || "Could not inspect this game.");
     renderResult(data);
   } catch (err) {
@@ -603,7 +603,7 @@ async function searchByName(query) {
   const statusEl = document.getElementById("statusMsg");
   statusEl.textContent = "";
   document.getElementById("searchResultsSection").classList.add("hidden");
-  document.getElementById("loadingTitle").textContent = `Searching Roblox for "${query}"â€¦`;
+  document.getElementById("loadingTitle").textContent = `Searching Roblox for "${query}"…`;
   document.getElementById("loadingSub").textContent = "Fetching matching experiences, creators & active counts.";
   document.getElementById("loadingView").classList.remove("hidden");
 
@@ -612,7 +612,7 @@ async function searchByName(query) {
     const text = await res.text();
     let data;
     try { data = JSON.parse(text); }
-    catch { throw new Error("Backend /api/search missing â€” verify api/search.js on GitHub."); }
+    catch { throw new Error("Backend /api/search missing — verify api/search.js on GitHub."); }
     if (!res.ok) throw new Error(data.error || "Search failed.");
     renderSearchResults(query, data.results || []);
   } catch (err) {
@@ -728,7 +728,7 @@ const TRADE_ITEMS = [
   { id: "gp-fast-boats", name: "Fast Boats", code: "FB", type: "gamepass", rarity: "gamepass", value: 180000000, robux: 350, beli: 0, demand: 9 },
 
   // Permanent Fruits
-  { id: "perm-dragon", name: "Perm Dragon", code: "Pâ˜…", type: "perm", rarity: "perm", value: 6500000000, robux: 5000, beli: 0, demand: 10 },
+  { id: "perm-dragon", name: "Perm Dragon", code: "P★", type: "perm", rarity: "perm", value: 6500000000, robux: 5000, beli: 0, demand: 10 },
   { id: "perm-kitsune", name: "Perm Kitsune", code: "PK", type: "perm", rarity: "perm", value: 5160000000, robux: 4000, beli: 0, demand: 10 },
   { id: "perm-dough", name: "Perm Dough", code: "PD", type: "perm", rarity: "perm", value: 2670000000, robux: 2400, beli: 0, demand: 10 },
   { id: "perm-trex", name: "Perm T-Rex", code: "PT", type: "perm", rarity: "perm", value: 2550000000, robux: 2350, beli: 0, demand: 8 },
@@ -743,7 +743,7 @@ const TRADE_PROFILES = [
   {
     key: "blox-fruits",
     badge: "BF",
-    kicker: "BLOX FRUITS â€¢ FRUITS â€¢ PERMS â€¢ GAMEPASSES",
+    kicker: "BLOX FRUITS • FRUITS • PERMS • GAMEPASSES",
     title: "Blox Fruits Trade Calculator",
     sub: "Compare fruits, permanent fruits, and gamepasses with live Win / Fair / Loss recommendations.",
     unitLabel: "Beli",
@@ -760,7 +760,7 @@ const TRADE_PROFILES = [
   {
     key: "adopt-me",
     badge: "AM",
-    kicker: "ADOPT ME! â€¢ PETS â€¢ POTIONS â€¢ PASSES",
+    kicker: "ADOPT ME! • PETS • POTIONS • PASSES",
     title: "Adopt Me! Trade Calculator",
     sub: "Compare high-tier pets, potions, and gamepasses using community Frost/Elve point values.",
     unitLabel: "Type",
@@ -795,7 +795,7 @@ const TRADE_PROFILES = [
   {
     key: "king-legacy",
     badge: "KL",
-    kicker: "KING LEGACY â€¢ FRUITS â€¢ PASSES",
+    kicker: "KING LEGACY • FRUITS • PASSES",
     title: "King Legacy Trade Calculator",
     sub: "Compare fruits, legacy passes, and utility items with Win / Fair / Loss recommendations.",
     unitLabel: "Rarity",
@@ -828,7 +828,7 @@ const TRADE_PROFILES = [
   {
     key: "mm2",
     badge: "MM2",
-    kicker: "MURDER MYSTERY 2 â€¢ ANCIENTS â€¢ GODLIES",
+    kicker: "MURDER MYSTERY 2 • ANCIENTS • GODLIES",
     title: "MM2 Trade Calculator",
     sub: "Compare Ancients, Godlies, and passes using Supreme-style community values.",
     unitLabel: "Class",
@@ -857,7 +857,7 @@ const TRADE_PROFILES = [
   {
     key: "ps99",
     badge: "PS99",
-    kicker: "PET SIMULATOR 99 â€¢ TITANICS â€¢ HUGES",
+    kicker: "PET SIMULATOR 99 • TITANICS • HUGES",
     title: "Pet Sim 99 Trade Calculator",
     sub: "Compare Titanics, Huges, Eggs, and Gamepasses using gem value estimates.",
     unitLabel: "Class",
@@ -892,7 +892,7 @@ function detectTradeProfile(game) {
     return {
       key: "custom",
       badge: "TRADE",
-      kicker: `${String(game.name || "ROBLOX").toUpperCase()} â€¢ CUSTOM TRADE CALCULATOR`,
+      kicker: `${String(game.name || "ROBLOX").toUpperCase()} • CUSTOM TRADE CALCULATOR`,
       title: "Trade Value Calculator",
       sub: "Add any items and their values to check Win / Fair / Loss for this game.",
       unitLabel: "Type",
@@ -952,9 +952,67 @@ function fmtTradeVal(n) {
 }
 
 function getItemTag(it) {
-  if (it.type === "gamepass") return `${it.robux.toLocaleString()} R$ â€¢ Pass`;
-  if (it.type === "perm") return `${it.robux.toLocaleString()} R$ â€¢ Perm`;
-  return `${it.rarity} â€¢ ${it.demand}/10`;
+  if (it.type === "gamepass") return `${it.robux.toLocaleString()} R$ • Pass`;
+  if (it.type === "perm") return `${it.robux.toLocaleString()} R$ • Perm`;
+  return `${it.rarity} • ${it.demand}/10`;
+}
+
+const BF_IMG_DIRECT = {
+  "dragon-west": "https://static.wikia.nocookie.net/roblox-blox-piece/images/2/29/Dragon_Fruit.png",
+  "dragon-east": "https://static.wikia.nocookie.net/roblox-blox-piece/images/4/4b/Dragon_%28East%29_Fruit.png",
+  "kitsune": "https://static.wikia.nocookie.net/roblox-blox-piece/images/6/65/Kitsune_Fruit.png",
+  "yeti": "https://static.wikia.nocookie.net/roblox-blox-piece/images/2/2f/Yeti_Fruit.png",
+  "gas": "https://static.wikia.nocookie.net/roblox-blox-piece/images/e/ed/Gas_Fruit.png",
+  "t-rex": "https://static.wikia.nocookie.net/roblox-blox-piece/images/d/d9/T-Rex_Fruit.png",
+  "dough": "https://static.wikia.nocookie.net/roblox-blox-piece/images/d/de/Dough_Fruit.png",
+  "buddha": "https://static.wikia.nocookie.net/roblox-blox-piece/images/d/df/Buddha_Fruit.png",
+  "magma": "https://static.wikia.nocookie.net/roblox-blox-piece/images/2/27/Magma_Fruit.png",
+  "light": "https://static.wikia.nocookie.net/roblox-blox-piece/images/8/83/Light_Fruit.png",
+  "portal": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Portal_Fruit.png?width=120",
+  "ice": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Ice_Fruit.png?width=120",
+  "leopard": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Leopard_Fruit.png?width=120",
+  "mammoth": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Mammoth_Fruit.png?width=120",
+  "spirit": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Spirit_Fruit.png?width=120",
+  "venom": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Venom_Fruit.png?width=120",
+  "control": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Control_Fruit.png?width=120",
+  "shadow": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Shadow_Fruit.png?width=120",
+  "gravity": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Gravity_Fruit.png?width=120",
+  "rumble": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Rumble_Fruit.png?width=120",
+  "blizzard": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Blizzard_Fruit.png?width=120",
+  "sound": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Sound_Fruit.png?width=120",
+  "phoenix": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Phoenix_Fruit.png?width=120",
+  "spider": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Spider_Fruit.png?width=120",
+  "love": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Love_Fruit.png?width=120",
+  "quake": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Quake_Fruit.png?width=120",
+  "ghost": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Ghost_Fruit.png?width=120",
+  "dark": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Dark_Fruit.png?width=120",
+  "flame": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Flame_Fruit.png?width=120",
+  "sand": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Sand_Fruit.png?width=120",
+  "diamond": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Diamond_Fruit.png?width=120",
+  "rocket": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Rocket_Fruit.png?width=120",
+  "spin": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Spin_Fruit.png?width=120",
+  "bomb": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Bomb_Fruit.png?width=120",
+  "gp-notifier": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Fruit_Notifier.png?width=120",
+  "gp-dark-blade": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Dark_Blade.png?width=120",
+  "gp-2x-mastery": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/2x_Mastery.png?width=120",
+  "gp-2x-money": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/2x_Money.png?width=120",
+  "gp-storage": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/%2B1_Fruit_Storage.png?width=120",
+  "gp-2x-drops": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/2x_Boss_Drops.png?width=120",
+  "gp-fast-boats": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Fast_Boats.png?width=120",
+  "gp-myth-scroll": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Mythical_Scroll.png?width=120",
+  "gp-leg-scroll": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Legendary_Scroll.png?width=120",
+};
+
+function getItemRealImage(it) {
+  const id = String(it.id || "").toLowerCase();
+  if (BF_IMG_DIRECT[id]) return BF_IMG_DIRECT[id];
+  if (id.startsWith("perm-")) {
+    const base = id.slice(5);
+    if (base === "dragon") return BF_IMG_DIRECT["dragon-west"];
+    if (base === "trex") return BF_IMG_DIRECT["t-rex"];
+    if (BF_IMG_DIRECT[base]) return BF_IMG_DIRECT[base];
+  }
+  return null;
 }
 
 function getTradeIconSvg(it) {
@@ -1147,6 +1205,11 @@ function getTradeIconSvg(it) {
     `);
   }
 
+  const realImg = getItemRealImage(it);
+  if (realImg) {
+    const fallbackSvg = encodeURIComponent(art).replace(/'/g, "%27");
+    return `<img class="item-real-img" src="${esc(realImg)}" alt="${esc(it.name)}" referrerpolicy="no-referrer" loading="lazy" onerror="this.onerror=null;this.src='data:image/svg+xml;charset=utf-8,${fallbackSvg}';" />${permBadge}`;
+  }
   return `${art}${permBadge}`;
 }
 
@@ -1160,7 +1223,7 @@ function renderTradeSide(side, items) {
       const slot = document.createElement("div");
       slot.className = `trade-slot trade-slot-filled r-${it.rarity}`;
       slot.innerHTML = `
-        <button class="slot-remove" type="button" aria-label="Remove ${esc(it.name)}">Ã—</button>
+        <button class="slot-remove" type="button" aria-label="Remove ${esc(it.name)}">×</button>
         <div class="item-orb">${getTradeIconSvg(it)}</div>
         <div class="slot-name" title="${esc(it.name)}">${esc(it.name)}</div>
         <div class="slot-val">${fmtTradeVal(it.value)}</div>
@@ -1191,8 +1254,8 @@ function renderTrade() {
   const getVal = tradeGet.reduce((s, it) => s + it.value, 0);
   const giveBeli = tradeGive.reduce((s, it) => s + (it.beli || 0), 0);
   const getBeli = tradeGet.reduce((s, it) => s + (it.beli || 0), 0);
-  const giveDem = tradeGive.length ? (tradeGive.reduce((s, it) => s + it.demand, 0) / tradeGive.length).toFixed(1) : "â€”";
-  const getDem = tradeGet.length ? (tradeGet.reduce((s, it) => s + it.demand, 0) / tradeGet.length).toFixed(1) : "â€”";
+  const giveDem = tradeGive.length ? (tradeGive.reduce((s, it) => s + it.demand, 0) / tradeGive.length).toFixed(1) : "—";
+  const getDem = tradeGet.length ? (tradeGet.reduce((s, it) => s + it.demand, 0) / tradeGet.length).toFixed(1) : "—";
 
   document.getElementById("giveTotalVal").textContent = fmtTradeVal(giveVal);
   document.getElementById("getTotalVal").textContent = fmtTradeVal(getVal);
@@ -1204,8 +1267,8 @@ function renderTrade() {
     : `${tradeGet.length} / ${MAX_TRADE_SLOTS} items`;
   document.getElementById("giveBeli").textContent = giveMeta;
   document.getElementById("getBeli").textContent = getMeta;
-  document.getElementById("giveDemand").textContent = `Demand: ${giveDem === "â€”" ? "â€”" : giveDem + "/10"}`;
-  document.getElementById("getDemand").textContent = `Demand: ${getDem === "â€”" ? "â€”" : getDem + "/10"}`;
+  document.getElementById("giveDemand").textContent = `Demand: ${giveDem === "—" ? "—" : giveDem + "/10"}`;
+  document.getElementById("getDemand").textContent = `Demand: ${getDem === "—" ? "—" : getDem + "/10"}`;
 
   const verdictBox = document.getElementById("tradeVerdictBox");
   const vLabel = document.getElementById("verdictLabel");
@@ -1230,9 +1293,9 @@ function renderTrade() {
     vLabel.textContent = "ADD ITEMS";
     vDiff.textContent = "0";
     vPct.textContent = "Pick fruits or passes";
-    document.getElementById("meterStatusText").textContent = "Balanced â€” add items to calculate";
+    document.getElementById("meterStatusText").textContent = "Balanced — add items to calculate";
     recBox.className = "trade-rec";
-    recIcon.textContent = "âš–";
+    recIcon.textContent = "⚖";
     recTitle.textContent = "Ready to calculate";
     recText.textContent = "Click any empty slot above to add fruits, permanent fruits, or gamepasses and check if the trade is a Win, Fair, or Loss.";
     return;
@@ -1252,7 +1315,7 @@ function renderTrade() {
     const hi = Math.max(giveBeli, getBeli);
     const lo = Math.min(giveBeli, getBeli);
     if (hi > 0 && (hi - lo) / hi > 0.4) {
-      beliWarning = " Note: Beli gap exceeds 40% â€” add filler fruits in-game to unlock the trade button.";
+      beliWarning = " Note: Beli gap exceeds 40% — add filler fruits in-game to unlock the trade button.";
     }
   }
 
@@ -1261,7 +1324,7 @@ function renderTrade() {
   const passNote = gettingPass && !givingPass
     ? " You are turning fruits into a Robux item, which usually holds value better."
     : givingPass && !gettingPass
-      ? " You are giving real Robux items for physical fruits â€” make sure you get a strong overpay."
+      ? " You are giving real Robux items for physical fruits — make sure you get a strong overpay."
       : "";
 
   const demEdge = tradeGive.length && tradeGet.length ? Number(getDem) - Number(giveDem) : 0;
@@ -1276,7 +1339,7 @@ function renderTrade() {
     vLabel.textContent = "HUGE WIN";
     document.getElementById("meterStatusText").textContent = "Strongly in your favor";
     recBox.className = "trade-rec rec-win";
-    recIcon.textContent = "ðŸš€";
+    recIcon.textContent = "🚀";
     recTitle.textContent = "Recommendation: Take this trade immediately!";
     recText.textContent = `You gain ${fmtTradeVal(diff)} more value (${pct.toFixed(1)}% ahead).${passNote}${demNote}${beliWarning}`;
   } else if (pct >= 5) {
@@ -1284,7 +1347,7 @@ function renderTrade() {
     vLabel.textContent = "WIN";
     document.getElementById("meterStatusText").textContent = "In your favor";
     recBox.className = "trade-rec rec-win";
-    recIcon.textContent = "âœ…";
+    recIcon.textContent = "✅";
     recTitle.textContent = "Recommendation: Good trade (Win)";
     recText.textContent = `You come out ${fmtTradeVal(diff)} ahead.${passNote}${demNote}${beliWarning}`;
   } else if (pct <= -20) {
@@ -1292,24 +1355,24 @@ function renderTrade() {
     vLabel.textContent = "BIG LOSS";
     document.getElementById("meterStatusText").textContent = "Strongly against you";
     recBox.className = "trade-rec rec-loss";
-    recIcon.textContent = "â›”";
-    recTitle.textContent = "Recommendation: Decline â€” you are overpaying heavily";
+    recIcon.textContent = "⛔";
+    recTitle.textContent = "Recommendation: Decline — you are overpaying heavily";
     recText.textContent = `You lose ${fmtTradeVal(diff)} in value. Ask them to add higher-tier fruits or a gamepass.${passNote}${demNote}${beliWarning}`;
   } else if (pct <= -5) {
     verdictBox.className = "verdict-box verdict-loss";
     vLabel.textContent = "LOSS";
     document.getElementById("meterStatusText").textContent = "Slightly against you";
     recBox.className = "trade-rec rec-loss";
-    recIcon.textContent = "âš ï¸";
-    recTitle.textContent = "Recommendation: Overpay â€” ask for small adds";
+    recIcon.textContent = "⚠️";
+    recTitle.textContent = "Recommendation: Overpay — ask for small adds";
     recText.textContent = `You are down ${fmtTradeVal(diff)}. Ask them to add a Buddha/Portal or swap one item before accepting.${passNote}${demNote}${beliWarning}`;
   } else {
     verdictBox.className = "verdict-box verdict-fair";
     vLabel.textContent = "FAIR";
     document.getElementById("meterStatusText").textContent = "Even trade";
     recBox.className = "trade-rec rec-fair";
-    recIcon.textContent = "ðŸ¤";
-    recTitle.textContent = "Recommendation: Fair trade â€” pick what you use";
+    recIcon.textContent = "🤝";
+    recTitle.textContent = "Recommendation: Fair trade — pick what you use";
     recText.textContent = `Both sides are nearly equal (${sign}${fmtTradeVal(diff)} diff).${passNote}${demNote}${beliWarning}`;
   }
 }
@@ -1340,7 +1403,7 @@ function renderTradePicker() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = `picker-item r-${it.rarity}`;
-    const sub = it.robux ? `${it.robux.toLocaleString()} R$ â€¢ ${it.type === "perm" ? "Perm" : "Pass"}` : it.rarity;
+    const sub = it.robux ? `${it.robux.toLocaleString()} R$ • ${it.type === "perm" ? "Perm" : "Pass"}` : it.rarity;
     btn.innerHTML = `
       <div class="picker-top">
         <div class="item-orb">${getTradeIconSvg(it)}</div>
@@ -1415,33 +1478,9 @@ document.getElementById("customItemAddBtn").onclick = () => {
   closeTradePicker();
 };
 
-document.querySelectorAll("[data-search-genre]").forEach((btn) => {
-  btn.onclick = () => {
-    document.getElementById("placeInput").value = btn.dataset.searchGenre;
-    searchByName(btn.dataset.searchGenre);
-  };
-});
-
 document.querySelectorAll("[data-quick-game]").forEach((btn) => {
   btn.onclick = () => inspectGame(btn.dataset.quickGame);
 });
-
-const ROBLOX_FACTS = [
-  { tag: "HISTORY", title: "Started as DynaBlocks", text: "Roblox began in 2004 under the name DynaBlocks before switching to Roblox in 2005 and launching publicly in 2006." },
-  { tag: "ECONOMY", title: "Robux Replaced Tickets", text: "For years players earned free daily Tickets (Tix) alongside Robux, until Roblox retired Tix in 2016." },
-  { tag: "MILESTONE", title: "30B+ Visits Club", text: "Top hits like Brookhaven RP, Blox Fruits, and Adopt Me! have crossed tens of billions of visits from players worldwide." },
-  { tag: "CREATORS", title: "Millions of Games", text: "Every game on Roblox is built by creators using Roblox Studio and the Luau scripting language." },
-  { tag: "GENRES", title: "Obbies Came First", text: "Obstacle courses (obbys) were among the earliest popular game styles on Roblox and are still huge today." },
-  { tag: "TRADING", title: "In-Game Trading Economies", text: "Games like Blox Fruits, Adopt Me!, and MM2 grew massive player-run trading markets with rare collectibles." },
-];
-let factIdx = 0;
-document.getElementById("nextFactBtn").onclick = () => {
-  factIdx = (factIdx + 1) % ROBLOX_FACTS.length;
-  const f = ROBLOX_FACTS[factIdx];
-  document.getElementById("factTag").textContent = f.tag;
-  document.getElementById("factTitle").textContent = f.title;
-  document.getElementById("factText").textContent = f.text;
-};
 
 // Keyboard shortcuts: '/' focuses search, 'Escape' closes trade picker
 document.addEventListener("keydown", (e) => {
