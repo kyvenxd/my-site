@@ -1,14 +1,79 @@
 // Vercel Serverless Backend: GET /api/inspect?placeId=2753915549
 // Fetches live Roblox game info, screenshots, votes, badges + extracts promo codes & updates + generates AI How-to-Play guide (if GEMINI_API_KEY is set).
 
-async function safeJson(url) {
+async function safeJson(url, timeoutMs = 5500) {
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(7000) });
+    const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
     if (!res.ok) return null;
     return await res.json();
   } catch {
     return null;
   }
+}
+
+async function fetchGamePasses(uid) {
+  const rawPasses = [];
+  let pageToken = "";
+  for (let page = 0; page < 2; page++) {
+    const tokenPart = pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : "";
+    const json = await safeJson(
+      `https://apis.roblox.com/game-passes/v1/universes/${uid}/game-passes?passView=Full&pageSize=100${tokenPart}`,
+      4500
+    );
+    if (!json || !Array.isArray(json.gamePasses)) break;
+    rawPasses.push(...json.gamePasses);
+    if (!json.nextPageToken) break;
+    pageToken = json.nextPageToken;
+  }
+
+  if (!rawPasses.length) return [];
+
+  // Deduplicate by id
+  const byId = new Map();
+  for (const p of rawPasses) {
+    const id = Number(p?.id);
+    if (!id || byId.has(id)) continue;
+    byId.set(id, p);
+  }
+  const unique = Array.from(byId.values());
+
+  // Fetch game pass icons in chunks of 50
+  const iconMap = new Map();
+  const chunks = [];
+  for (let i = 0; i < unique.length; i += 50) {
+    chunks.push(unique.slice(i, i + 50));
+  }
+  await Promise.all(
+    chunks.map(async (chunk) => {
+      const ids = chunk.map((p) => p.id).join(",");
+      const iconJson = await safeJson(
+        `https://thumbnails.roblox.com/v1/game-passes?gamePassIds=${ids}&size=150x150&format=Png&isCircular=false`,
+        4000
+      );
+      for (const item of iconJson?.data || []) {
+        if (item?.imageUrl) iconMap.set(Number(item.targetId), item.imageUrl);
+      }
+    })
+  );
+
+  return unique
+    .map((p) => {
+      const hasPrice = typeof p.price === "number" && Number.isFinite(p.price) && p.price >= 0;
+      return {
+        id: Number(p.id),
+        name: String(p.displayName || p.name || "Game Pass"),
+        description: String(p.description || "").trim(),
+        price: hasPrice ? p.price : null,
+        isForSale: hasPrice,
+        iconUrl: iconMap.get(Number(p.id)) || null,
+        url: `https://www.roblox.com/game-pass/${Number(p.id)}`,
+      };
+    })
+    .sort((a, b) => {
+      if (a.isForSale !== b.isForSale) return a.isForSale ? -1 : 1;
+      if (a.isForSale && b.isForSale && a.price !== b.price) return a.price - b.price;
+      return a.name.localeCompare(b.name);
+    });
 }
 
 // Smart regex parser for promo codes & latest update notes in developer descriptions
@@ -132,7 +197,7 @@ Game Data:
             "Content-Type": "application/json",
             "x-goog-api-key": apiKey,
           },
-          signal: AbortSignal.timeout(7000),
+          signal: AbortSignal.timeout(5500),
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
             generationConfig: {
@@ -185,12 +250,13 @@ export default async function handler(req, res) {
       return res.status(404).json({ error: `Could not find a Roblox game for Place ID ${placeId}.` });
     }
 
-    const [gamesJson, votesJson, iconsJson, thumbsJson, badgesJson] = await Promise.all([
+    const [gamesJson, votesJson, iconsJson, thumbsJson, badgesJson, gamePasses] = await Promise.all([
       safeJson(`https://games.roblox.com/v1/games?universeIds=${uid}`),
       safeJson(`https://games.roblox.com/v1/games/votes?universeIds=${uid}`),
       safeJson(`https://thumbnails.roblox.com/v1/games/icons?universeIds=${uid}&returnPolicy=PlaceHolder&size=512x512&format=Png&isCircular=false`),
       safeJson(`https://thumbnails.roblox.com/v1/games/multiget/universes?universeIds=${uid}&countPerUniverse=5&defaults=true&size=768x432&format=Png&isCircular=false`),
       safeJson(`https://badges.roblox.com/v1/universes/${uid}/badges?limit=12&sortOrder=Asc`),
+      fetchGamePasses(uid),
     ]);
 
     const gData = gamesJson?.data?.[0];
@@ -253,7 +319,7 @@ export default async function handler(req, res) {
     const codes = (geminiGuide?.codes && geminiGuide.codes.length) ? geminiGuide.codes : parsed.codes;
     const updates = (geminiGuide?.updates && geminiGuide.updates.length) ? geminiGuide.updates : parsed.updates;
 
-    return res.status(200).json({ game, thumbnails, badges, guide, codes, updates });
+    return res.status(200).json({ game, thumbnails, badges, gamePasses: gamePasses || [], guide, codes, updates });
   } catch (err) {
     return res.status(500).json({ error: err.message || "Unexpected server error." });
   }
