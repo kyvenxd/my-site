@@ -958,7 +958,7 @@ function getItemTag(it) {
   return `${it.rarity} • ${it.demand}/10`;
 }
 
-const BF_IMG_CACHE_KEY = "bf_wiki_imgs_v1";
+const BF_IMG_CACHE_KEY = "bf_wiki_imgs_v2";
 const BF_IMG_DIRECT = {
   "dragon-west": "https://static.wikia.nocookie.net/roblox-blox-piece/images/2/29/Dragon_Fruit.png",
   "dragon-east": "https://static.wikia.nocookie.net/roblox-blox-piece/images/4/4b/Dragon_%28East%29_Fruit.png",
@@ -971,92 +971,27 @@ const BF_IMG_DIRECT = {
   "light": "https://static.wikia.nocookie.net/roblox-blox-piece/images/8/83/Light_Fruit.png",
 };
 
-const BF_WIKI_FILES = {
-  "dragon-west": "Dragon (West) Fruit.png",
-  "dragon-east": "Dragon (East) Fruit.png",
-  "dough": "Dough Fruit.png",
-  "leopard": "Leopard Fruit.png",
-  "mammoth": "Mammoth Fruit.png",
-  "spirit": "Spirit Fruit.png",
-  "venom": "Venom Fruit.png",
-  "control": "Control Fruit.png",
-  "shadow": "Shadow Fruit.png",
-  "gravity": "Gravity Fruit.png",
-  "rumble": "Rumble Fruit.png",
-  "portal": "Portal Fruit.png",
-  "blizzard": "Blizzard Fruit.png",
-  "sound": "Sound Fruit.png",
-  "phoenix": "Phoenix Fruit.png",
-  "spider": "Spider Fruit.png",
-  "love": "Love Fruit.png",
-  "quake": "Quake Fruit.png",
-  "ghost": "Ghost Fruit.png",
-  "ice": "Ice Fruit.png",
-  "dark": "Dark Fruit.png",
-  "flame": "Flame Fruit.png",
-  "sand": "Sand Fruit.png",
-  "diamond": "Diamond Fruit.png",
-  "rocket": "Rocket Fruit.png",
-  "spin": "Spin Fruit.png",
-  "bomb": "Bomb Fruit.png",
-  "gp-notifier": "Fruit Notifier.png",
-  "gp-dark-blade": "Dark Blade.png",
-  "gp-2x-mastery": "2x Mastery.png",
-  "gp-2x-money": "2x Money.png",
-  "gp-storage": "+1 Fruit Storage.png",
-  "gp-2x-drops": "2x Boss Drops.png",
-  "gp-fast-boats": "Fast Boats.png",
-  "gp-myth-scroll": "Mythical Scroll.png",
-  "gp-leg-scroll": "Legendary Scroll.png",
-};
-
 try {
   const cached = JSON.parse(localStorage.getItem(BF_IMG_CACHE_KEY) || "{}");
   Object.assign(BF_IMG_DIRECT, cached);
 } catch {}
 
+let bfHydrated = false;
 let bfHydrating = false;
 async function hydrateBloxFruitsImages() {
-  if (bfHydrating) return;
-  const missing = Object.entries(BF_WIKI_FILES).filter(([id]) => !BF_IMG_DIRECT[id]);
-  if (!missing.length) return;
-  bfHydrating = true;
-
-  const titleToId = new Map();
-  const titles = [];
-  for (const [id, file] of missing) {
-    const t = `File:${file}`;
-    titleToId.set(t.toLowerCase(), id);
-    titles.push(t);
+  if (bfHydrating || bfHydrated) return;
+  if (Object.keys(BF_IMG_DIRECT).length >= 35) {
+    bfHydrated = true;
+    return;
   }
-
-  let updated = false;
+  bfHydrating = true;
   try {
-    // Query Fandom MediaWiki API in batches of 35 using CORS origin=*
-    for (let i = 0; i < titles.length; i += 35) {
-      const batch = titles.slice(i, i + 35);
-      const url = `https://roblox-blox-piece.fandom.com/api.php?action=query&titles=${encodeURIComponent(batch.join("|"))}&prop=imageinfo&iiprop=url&iiurlwidth=128&format=json&origin=*`;
-      const res = await fetch(url);
-      if (!res.ok) continue;
-      const json = await res.json();
-      const pages = json?.query?.pages || {};
-      const normMap = new Map();
-      for (const n of json?.query?.normalized || []) {
-        normMap.set(n.to.toLowerCase(), n.from.toLowerCase());
-      }
-      for (const page of Object.values(pages)) {
-        const rawUrl = page?.imageinfo?.[0]?.thumburl || page?.imageinfo?.[0]?.url;
-        if (!rawUrl || !page?.title) continue;
-        const key = page.title.toLowerCase();
-        const origKey = normMap.get(key) || key;
-        const id = titleToId.get(origKey) || titleToId.get(key);
-        if (id) {
-          BF_IMG_DIRECT[id] = rawUrl;
-          updated = true;
-        }
-      }
-    }
-    if (updated) {
+    const res = await fetch("/api/fruit-images");
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data?.images && typeof data.images === "object") {
+      Object.assign(BF_IMG_DIRECT, data.images);
+      bfHydrated = true;
       try { localStorage.setItem(BF_IMG_CACHE_KEY, JSON.stringify(BF_IMG_DIRECT)); } catch {}
       if (activeTradeProfile?.key === "blox-fruits") {
         renderTrade();
