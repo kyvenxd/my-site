@@ -1,7 +1,6 @@
-// BloxGuide v2 — Official Roblox Game Inspector, Live Search, Codes, Favorites & AI Chat Q&A
+// BloxGuide v2 — Official Roblox Game Inspector, Live Search, Codes, Gamepasses, AI Chat Q&A & Trade Calculator
 
 const RECENT_KEY = "bloxguide_recent_v1";
-const FAV_KEY = "bloxguide_favorites_v1";
 
 const FEATURED = [
   { placeId: "2753915549", name: "Blox Fruits", tag: "RPG", desc: "Sailing, Devil Fruits, bosses & PvP seas.", badge: "BF", grad: "linear-gradient(135deg,#f97316,#ef4444)" },
@@ -110,31 +109,6 @@ function saveRecent(item) {
   list.unshift(item);
   localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 6)));
   renderSavedBars();
-}
-
-function isFavorite(placeId) {
-  return readList(FAV_KEY).some((x) => String(x.placeId) === String(placeId));
-}
-
-function toggleFavorite(game) {
-  const pid = String(game.rootPlaceId);
-  let list = readList(FAV_KEY);
-  if (list.some((x) => String(x.placeId) === pid)) {
-    list = list.filter((x) => String(x.placeId) !== pid);
-  } else {
-    list.unshift({ placeId: pid, name: game.name, iconUrl: game.iconUrl || null, creatorName: game.creatorName || "Roblox Creator" });
-  }
-  localStorage.setItem(FAV_KEY, JSON.stringify(list.slice(0, 12)));
-  updateFavButton();
-  renderSavedBars();
-}
-
-function updateFavButton() {
-  const btn = document.getElementById("favBtn");
-  if (!currentPayload?.game) return;
-  const saved = isFavorite(currentPayload.game.rootPlaceId);
-  btn.textContent = saved ? "★ Saved" : "☆ Save";
-  btn.classList.toggle("saved", saved);
 }
 
 function drawFeaturedCards(items) {
@@ -266,44 +240,6 @@ function initBgCanvas() {
 }
 
 function renderSavedBars() {
-  const favs = readList(FAV_KEY);
-  const favWrap = document.getElementById("favWrap");
-  const favList = document.getElementById("favList");
-  const favSec = document.getElementById("favorites");
-  const favGrid = document.getElementById("favoritesGrid");
-
-  if (favs.length) {
-    favWrap.classList.remove("hidden");
-    favSec.classList.remove("hidden");
-    favList.innerHTML = "";
-    favGrid.innerHTML = "";
-    favs.forEach((item) => {
-      const chip = document.createElement("button");
-      chip.type = "button";
-      chip.className = "chip chip-fav";
-      chip.textContent = "★ " + item.name;
-      chip.onclick = () => inspectGame(item.placeId);
-      favList.appendChild(chip);
-
-      const card = document.createElement("button");
-      card.type = "button";
-      card.className = "search-card";
-      card.innerHTML = `
-        <img src="${esc(item.iconUrl || "")}" alt="${esc(item.name)}" loading="lazy" />
-        <div class="sc-info">
-          <div class="sc-name">${esc(item.name)}</div>
-          <div class="sc-meta">by ${esc(item.creatorName || "Roblox Creator")}</div>
-          <div class="sc-stat">Open Profile →</div>
-        </div>
-      `;
-      card.onclick = () => inspectGame(item.placeId);
-      favGrid.appendChild(card);
-    });
-  } else {
-    favWrap.classList.add("hidden");
-    favSec.classList.add("hidden");
-  }
-
   const rec = readList(RECENT_KEY);
   const recWrap = document.getElementById("recentWrap");
   const recList = document.getElementById("recentList");
@@ -537,7 +473,6 @@ function renderResult(data) {
     `by <strong>${esc(g.creatorName || "Roblox Creator")}</strong>` +
     (g.creatorVerified ? ` <span class="verified-inline" title="Verified Creator">✓</span>` : "");
   document.getElementById("playLink").href = `https://www.roblox.com/games/${g.rootPlaceId}`;
-  updateFavButton();
 
   // KPI strip
   document.getElementById("stPlaying").textContent = fmtCompact(g.playing);
@@ -636,10 +571,6 @@ function renderResult(data) {
   // Gamepasses
   const passSort = document.getElementById("passSortSelect")?.value || "price-asc";
   renderGamePasses(data.gamePasses || [], g.iconUrl, passSort, data.gamePassDebug || "");
-  const aiShopOut = document.getElementById("aiShopOutput");
-  if (aiShopOut) {
-    aiShopOut.innerHTML = `<p class="empty-note">Click <strong>Find In-Game Items</strong> to ask Gemini AI for ${esc(g.name)}'s known in-game Robux purchases (Developer Products, bundles, jumpscares, permanent items, etc.).</p>`;
-  }
 
   // Badges
   const badges = data.badges || [];
@@ -757,47 +688,8 @@ document.getElementById("passSortSelect").onchange = (e) => {
   }
 };
 
-document.getElementById("aiShopBtn").onclick = async () => {
-  if (!currentPayload?.game) return;
-  const btn = document.getElementById("aiShopBtn");
-  const out = document.getElementById("aiShopOutput");
-  btn.disabled = true;
-  btn.textContent = "Searching…";
-  out.innerHTML = `<p class="empty-note">Asking Gemini AI for known in-game Robux purchases in ${esc(currentPayload.game.name)}…</p>`;
-
-  try {
-    const prompt = `List known in-game Robux items and Developer Products for this game (beyond Store Gamepasses): permanent items, combos/bundles, jumpscares/troll actions, skip stage, revives, VIP/boosts, with approximate Robux prices. Use bold bullet points. Say clearly if unsure; never invent fake items.`;
-    const res = await fetch("/api/ask", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        question: prompt,
-        game: currentPayload.game,
-        badges: currentPayload.badges || [],
-        codes: currentPayload.codes || [],
-        history: [],
-      }),
-    });
-    const text = await res.text();
-    let data;
-    try { data = JSON.parse(text); }
-    catch { throw new Error("Backend /api/ask returned invalid response."); }
-    if (!res.ok || !data.answer) throw new Error(data.error || "Could not load AI shop list.");
-    out.innerHTML = formatChatMarkdown(data.answer);
-  } catch (err) {
-    out.innerHTML = `<p class="empty-note" style="color:var(--danger)">${esc(err.message)}</p>`;
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "Find In-Game Items";
-  }
-};
-
 document.getElementById("clearSearchBtn").onclick = () => {
   document.getElementById("searchResultsSection").classList.add("hidden");
-};
-
-document.getElementById("favBtn").onclick = () => {
-  if (currentPayload?.game) toggleFavorite(currentPayload.game);
 };
 
 document.getElementById("shareLinkBtn").onclick = () => {
@@ -809,8 +701,355 @@ document.getElementById("shareLinkBtn").onclick = () => {
   setTimeout(() => { btn.textContent = "Share Link"; }, 1400);
 };
 
-// Keyboard shortcut: press '/' to focus search
+// ============================================================
+// BLOX FRUITS TRADE VALUE CALCULATOR
+// ============================================================
+const TRADE_ITEMS = [
+  // Mythical Fruits
+  { id: "dragon-west", name: "Dragon (West)", code: "DW", type: "fruit", rarity: "mythical", value: 3250000000, beli: 15000000, demand: 10 },
+  { id: "dragon-east", name: "Dragon (East)", code: "DE", type: "fruit", rarity: "mythical", value: 2750000000, beli: 15000000, demand: 9 },
+  { id: "kitsune", name: "Kitsune", code: "KT", type: "fruit", rarity: "mythical", value: 520000000, beli: 8000000, demand: 10 },
+  { id: "yeti", name: "Yeti", code: "YT", type: "fruit", rarity: "mythical", value: 70000000, beli: 5000000, demand: 7 },
+  { id: "gas", name: "Gas", code: "GS", type: "fruit", rarity: "mythical", value: 60000000, beli: 3200000, demand: 10 },
+  { id: "leopard", name: "Leopard", code: "LP", type: "fruit", rarity: "mythical", value: 55000000, beli: 5000000, demand: 9 },
+  { id: "dough", name: "Dough", code: "DG", type: "fruit", rarity: "mythical", value: 30000000, beli: 2800000, demand: 10 },
+  { id: "t-rex", name: "T-Rex", code: "TX", type: "fruit", rarity: "mythical", value: 20000000, beli: 2700000, demand: 8 },
+  { id: "mammoth", name: "Mammoth", code: "MM", type: "fruit", rarity: "mythical", value: 10000000, beli: 2700000, demand: 6 },
+  { id: "spirit", name: "Spirit", code: "SP", type: "fruit", rarity: "mythical", value: 10000000, beli: 3400000, demand: 7 },
+  { id: "venom", name: "Venom", code: "VN", type: "fruit", rarity: "mythical", value: 10000000, beli: 3000000, demand: 7 },
+  { id: "control", name: "Control", code: "CT", type: "fruit", rarity: "mythical", value: 10000000, beli: 3200000, demand: 7 },
+  { id: "shadow", name: "Shadow", code: "SH", type: "fruit", rarity: "mythical", value: 6500000, beli: 2900000, demand: 6 },
+  { id: "gravity", name: "Gravity", code: "GR", type: "fruit", rarity: "mythical", value: 5000000, beli: 2500000, demand: 4 },
+
+  // Legendary Fruits
+  { id: "rumble", name: "Rumble", code: "RB", type: "fruit", rarity: "legendary", value: 12000000, beli: 2100000, demand: 8 },
+  { id: "buddha", name: "Buddha", code: "BD", type: "fruit", rarity: "legendary", value: 10000000, beli: 1200000, demand: 10 },
+  { id: "portal", name: "Portal", code: "PT", type: "fruit", rarity: "legendary", value: 10000000, beli: 1900000, demand: 10 },
+  { id: "blizzard", name: "Blizzard", code: "BZ", type: "fruit", rarity: "legendary", value: 5000000, beli: 2400000, demand: 6 },
+  { id: "sound", name: "Sound", code: "SN", type: "fruit", rarity: "legendary", value: 2500000, beli: 1700000, demand: 5 },
+  { id: "phoenix", name: "Phoenix", code: "PX", type: "fruit", rarity: "legendary", value: 2000000, beli: 1800000, demand: 5 },
+  { id: "spider", name: "Spider", code: "SD", type: "fruit", rarity: "legendary", value: 1500000, beli: 1500000, demand: 4 },
+  { id: "love", name: "Love", code: "LV", type: "fruit", rarity: "legendary", value: 1500000, beli: 1300000, demand: 4 },
+  { id: "quake", name: "Quake", code: "QK", type: "fruit", rarity: "legendary", value: 1000000, beli: 1000000, demand: 4 },
+
+  // Rare / Uncommon / Common Fruits
+  { id: "magma", name: "Magma", code: "MG", type: "fruit", rarity: "rare", value: 1150000, beli: 960000, demand: 8 },
+  { id: "light", name: "Light", code: "LT", type: "fruit", rarity: "rare", value: 800000, beli: 650000, demand: 7 },
+  { id: "ghost", name: "Ghost", code: "GH", type: "fruit", rarity: "rare", value: 800000, beli: 940000, demand: 4 },
+  { id: "ice", name: "Ice", code: "IC", type: "fruit", rarity: "uncommon", value: 550000, beli: 350000, demand: 6 },
+  { id: "dark", name: "Dark", code: "DK", type: "fruit", rarity: "uncommon", value: 450000, beli: 500000, demand: 4 },
+  { id: "flame", name: "Flame", code: "FL", type: "fruit", rarity: "uncommon", value: 250000, beli: 250000, demand: 3 },
+  { id: "sand", name: "Sand", code: "SA", type: "fruit", rarity: "uncommon", value: 420000, beli: 420000, demand: 3 },
+  { id: "diamond", name: "Diamond", code: "DM", type: "fruit", rarity: "uncommon", value: 600000, beli: 600000, demand: 4 },
+  { id: "rocket", name: "Rocket", code: "RK", type: "fruit", rarity: "common", value: 5000, beli: 5000, demand: 1 },
+  { id: "spin", name: "Spin", code: "SI", type: "fruit", rarity: "common", value: 7500, beli: 7500, demand: 1 },
+  { id: "bomb", name: "Bomb", code: "BM", type: "fruit", rarity: "common", value: 80000, beli: 80000, demand: 1 },
+
+  // Gamepasses
+  { id: "gp-notifier", name: "Fruit Notifier", code: "FN", type: "gamepass", rarity: "gamepass", value: 2880000000, robux: 2700, beli: 0, demand: 9 },
+  { id: "gp-myth-scroll", name: "Mythical Scrolls", code: "MS", type: "gamepass", rarity: "gamepass", value: 1200000000, robux: 1500, beli: 0, demand: 4 },
+  { id: "gp-dark-blade", name: "Dark Blade", code: "DB", type: "gamepass", rarity: "gamepass", value: 885000000, robux: 1200, beli: 0, demand: 9 },
+  { id: "gp-leg-scroll", name: "Legendary Scrolls", code: "LS", type: "gamepass", rarity: "gamepass", value: 480000000, robux: 800, beli: 0, demand: 3 },
+  { id: "gp-2x-mastery", name: "2x Mastery", code: "2M", type: "gamepass", rarity: "gamepass", value: 330000000, robux: 450, beli: 0, demand: 10 },
+  { id: "gp-2x-money", name: "2x Money", code: "2$", type: "gamepass", rarity: "gamepass", value: 330000000, robux: 450, beli: 0, demand: 10 },
+  { id: "gp-storage", name: "+1 Fruit Storage", code: "+1", type: "gamepass", rarity: "gamepass", value: 280000000, robux: 400, beli: 0, demand: 10 },
+  { id: "gp-2x-drops", name: "2x Boss Drops", code: "2D", type: "gamepass", rarity: "gamepass", value: 180000000, robux: 350, beli: 0, demand: 8 },
+  { id: "gp-fast-boats", name: "Fast Boats", code: "FB", type: "gamepass", rarity: "gamepass", value: 180000000, robux: 350, beli: 0, demand: 9 },
+
+  // Permanent Fruits
+  { id: "perm-dragon", name: "Perm Dragon", code: "P★", type: "perm", rarity: "perm", value: 6500000000, robux: 5000, beli: 0, demand: 10 },
+  { id: "perm-kitsune", name: "Perm Kitsune", code: "PK", type: "perm", rarity: "perm", value: 5160000000, robux: 4000, beli: 0, demand: 10 },
+  { id: "perm-dough", name: "Perm Dough", code: "PD", type: "perm", rarity: "perm", value: 2670000000, robux: 2400, beli: 0, demand: 10 },
+  { id: "perm-trex", name: "Perm T-Rex", code: "PT", type: "perm", rarity: "perm", value: 2550000000, robux: 2350, beli: 0, demand: 8 },
+  { id: "perm-portal", name: "Perm Portal", code: "PP", type: "perm", rarity: "perm", value: 2200000000, robux: 2000, beli: 0, demand: 10 },
+  { id: "perm-buddha", name: "Perm Buddha", code: "PB", type: "perm", rarity: "perm", value: 1800000000, robux: 1650, beli: 0, demand: 10 },
+  { id: "perm-magma", name: "Perm Magma", code: "PM", type: "perm", rarity: "perm", value: 1350000000, robux: 1300, beli: 0, demand: 9 },
+  { id: "perm-light", name: "Perm Light", code: "PL", type: "perm", rarity: "perm", value: 1050000000, robux: 1100, beli: 0, demand: 8 },
+  { id: "perm-ice", name: "Perm Ice", code: "PI", type: "perm", rarity: "perm", value: 750000000, robux: 750, beli: 0, demand: 7 },
+];
+
+const TRADE_ITEM_MAP = new Map(TRADE_ITEMS.map((it) => [it.id, it]));
+const MAX_TRADE_SLOTS = 4;
+let tradeGive = [];
+let tradeGet = [];
+let activePickerSide = "give";
+let activePickerFilter = "all";
+
+function fmtTradeVal(n) {
+  const abs = Math.abs(Number(n || 0));
+  if (abs >= 1e9) return (abs / 1e9).toFixed(2).replace(/\.?0+$/, "") + "B";
+  if (abs >= 1e6) return (abs / 1e6).toFixed(abs >= 1e8 ? 0 : 1).replace(/\.0$/, "") + "M";
+  if (abs >= 1e3) return (abs / 1e3).toFixed(0) + "K";
+  return String(Math.round(abs));
+}
+
+function getItemTag(it) {
+  if (it.type === "gamepass") return `${it.robux.toLocaleString()} R$ • Pass`;
+  if (it.type === "perm") return `${it.robux.toLocaleString()} R$ • Perm`;
+  return `${it.rarity} • ${it.demand}/10`;
+}
+
+function renderTradeSide(side, items) {
+  const box = document.getElementById(side === "give" ? "giveSlots" : "getSlots");
+  box.innerHTML = "";
+
+  for (let i = 0; i < MAX_TRADE_SLOTS; i++) {
+    const it = items[i];
+    if (it) {
+      const slot = document.createElement("div");
+      slot.className = `trade-slot trade-slot-filled r-${it.rarity}`;
+      slot.innerHTML = `
+        <button class="slot-remove" type="button" aria-label="Remove ${esc(it.name)}">×</button>
+        <div class="item-orb">${esc(it.code)}</div>
+        <div class="slot-name" title="${esc(it.name)}">${esc(it.name)}</div>
+        <div class="slot-val">${fmtTradeVal(it.value)}</div>
+        <div class="slot-tag">${esc(getItemTag(it))}</div>
+      `;
+      slot.querySelector(".slot-remove").onclick = () => {
+        if (side === "give") tradeGive.splice(i, 1);
+        else tradeGet.splice(i, 1);
+        renderTrade();
+      };
+      box.appendChild(slot);
+    } else {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "trade-slot trade-slot-empty";
+      btn.innerHTML = `<span class="slot-plus">+</span><span>Add Item</span>`;
+      btn.onclick = () => openTradePicker(side);
+      box.appendChild(btn);
+    }
+  }
+}
+
+function renderTrade() {
+  renderTradeSide("give", tradeGive);
+  renderTradeSide("get", tradeGet);
+
+  const giveVal = tradeGive.reduce((s, it) => s + it.value, 0);
+  const getVal = tradeGet.reduce((s, it) => s + it.value, 0);
+  const giveBeli = tradeGive.reduce((s, it) => s + (it.beli || 0), 0);
+  const getBeli = tradeGet.reduce((s, it) => s + (it.beli || 0), 0);
+  const giveDem = tradeGive.length ? (tradeGive.reduce((s, it) => s + it.demand, 0) / tradeGive.length).toFixed(1) : "—";
+  const getDem = tradeGet.length ? (tradeGet.reduce((s, it) => s + it.demand, 0) / tradeGet.length).toFixed(1) : "—";
+
+  document.getElementById("giveTotalVal").textContent = fmtTradeVal(giveVal);
+  document.getElementById("getTotalVal").textContent = fmtTradeVal(getVal);
+  document.getElementById("giveBeli").textContent = `Beli: ${giveBeli ? fmtTradeVal(giveBeli) : "0"}`;
+  document.getElementById("getBeli").textContent = `Beli: ${getBeli ? fmtTradeVal(getBeli) : "0"}`;
+  document.getElementById("giveDemand").textContent = `Demand: ${giveDem === "—" ? "—" : giveDem + "/10"}`;
+  document.getElementById("getDemand").textContent = `Demand: ${getDem === "—" ? "—" : getDem + "/10"}`;
+
+  const verdictBox = document.getElementById("tradeVerdictBox");
+  const vLabel = document.getElementById("verdictLabel");
+  const vDiff = document.getElementById("verdictDiff");
+  const vPct = document.getElementById("verdictPct");
+  const recBox = document.getElementById("tradeRecBox");
+  const recIcon = document.getElementById("tradeRecIcon");
+  const recTitle = document.getElementById("tradeRecTitle");
+  const recText = document.getElementById("tradeRecText");
+
+  const totalCombined = giveVal + getVal;
+  const giveShare = totalCombined > 0 ? Math.round((giveVal / totalCombined) * 100) : 50;
+  const getShare = 100 - giveShare;
+  document.getElementById("meterGivePct").textContent = `${giveShare}%`;
+  document.getElementById("meterGetPct").textContent = `${getShare}%`;
+  document.getElementById("meterGiveFill").style.width = `${giveShare}%`;
+  document.getElementById("meterGetFill").style.width = `${getShare}%`;
+  document.getElementById("meterPin").style.left = `${giveShare}%`;
+
+  if (!tradeGive.length && !tradeGet.length) {
+    verdictBox.className = "verdict-box verdict-neutral";
+    vLabel.textContent = "ADD ITEMS";
+    vDiff.textContent = "0";
+    vPct.textContent = "Pick fruits or passes";
+    document.getElementById("meterStatusText").textContent = "Balanced — add items to calculate";
+    recBox.className = "trade-rec";
+    recIcon.textContent = "⚖";
+    recTitle.textContent = "Ready to calculate";
+    recText.textContent = "Click any empty slot above to add fruits, permanent fruits, or gamepasses and check if the trade is a Win, Fair, or Loss.";
+    return;
+  }
+
+  const diff = getVal - giveVal;
+  const base = Math.max(giveVal, getVal, 1);
+  const pct = (diff / base) * 100;
+  const sign = diff > 0 ? "+" : diff < 0 ? "-" : "";
+  vDiff.textContent = diff === 0 ? "0" : `${sign}${fmtTradeVal(diff)}`;
+  vPct.textContent = `${diff >= 0 ? "+" : ""}${pct.toFixed(1)}% vs higher side`;
+
+  // Check if trading only physical fruits for the 40% Beli rule
+  const hasPassOrPerm = [...tradeGive, ...tradeGet].some((it) => it.type !== "fruit");
+  let beliWarning = "";
+  if (!hasPassOrPerm && tradeGive.length && tradeGet.length) {
+    const hi = Math.max(giveBeli, getBeli);
+    const lo = Math.min(giveBeli, getBeli);
+    if (hi > 0 && (hi - lo) / hi > 0.4) {
+      beliWarning = " Note: Beli gap exceeds 40% — add filler fruits in-game to unlock the trade button.";
+    }
+  }
+
+  const gettingPass = tradeGet.some((it) => it.type === "gamepass" || it.type === "perm");
+  const givingPass = tradeGive.some((it) => it.type === "gamepass" || it.type === "perm");
+  const passNote = gettingPass && !givingPass
+    ? " You are turning fruits into a Robux item, which usually holds value better."
+    : givingPass && !gettingPass
+      ? " You are giving real Robux items for physical fruits — make sure you get a strong overpay."
+      : "";
+
+  const demEdge = tradeGive.length && tradeGet.length ? Number(getDem) - Number(giveDem) : 0;
+  const demNote = demEdge >= 1.5
+    ? " You also get higher demand (easier to re-trade)."
+    : demEdge <= -1.5
+      ? " Watch out: you are getting lower-demand items (harder to re-trade)."
+      : "";
+
+  if (pct >= 20) {
+    verdictBox.className = "verdict-box verdict-win";
+    vLabel.textContent = "HUGE WIN";
+    document.getElementById("meterStatusText").textContent = "Strongly in your favor";
+    recBox.className = "trade-rec rec-win";
+    recIcon.textContent = "🚀";
+    recTitle.textContent = "Recommendation: Take this trade immediately!";
+    recText.textContent = `You gain ${fmtTradeVal(diff)} more value (${pct.toFixed(1)}% ahead).${passNote}${demNote}${beliWarning}`;
+  } else if (pct >= 5) {
+    verdictBox.className = "verdict-box verdict-win";
+    vLabel.textContent = "WIN";
+    document.getElementById("meterStatusText").textContent = "In your favor";
+    recBox.className = "trade-rec rec-win";
+    recIcon.textContent = "✅";
+    recTitle.textContent = "Recommendation: Good trade (Win)";
+    recText.textContent = `You come out ${fmtTradeVal(diff)} ahead.${passNote}${demNote}${beliWarning}`;
+  } else if (pct <= -20) {
+    verdictBox.className = "verdict-box verdict-loss";
+    vLabel.textContent = "BIG LOSS";
+    document.getElementById("meterStatusText").textContent = "Strongly against you";
+    recBox.className = "trade-rec rec-loss";
+    recIcon.textContent = "⛔";
+    recTitle.textContent = "Recommendation: Decline — you are overpaying heavily";
+    recText.textContent = `You lose ${fmtTradeVal(diff)} in value. Ask them to add higher-tier fruits or a gamepass.${passNote}${demNote}${beliWarning}`;
+  } else if (pct <= -5) {
+    verdictBox.className = "verdict-box verdict-loss";
+    vLabel.textContent = "LOSS";
+    document.getElementById("meterStatusText").textContent = "Slightly against you";
+    recBox.className = "trade-rec rec-loss";
+    recIcon.textContent = "⚠️";
+    recTitle.textContent = "Recommendation: Overpay — ask for small adds";
+    recText.textContent = `You are down ${fmtTradeVal(diff)}. Ask them to add a Buddha/Portal or swap one item before accepting.${passNote}${demNote}${beliWarning}`;
+  } else {
+    verdictBox.className = "verdict-box verdict-fair";
+    vLabel.textContent = "FAIR";
+    document.getElementById("meterStatusText").textContent = "Even trade";
+    recBox.className = "trade-rec rec-fair";
+    recIcon.textContent = "🤝";
+    recTitle.textContent = "Recommendation: Fair trade — pick what you use";
+    recText.textContent = `Both sides are nearly equal (${sign}${fmtTradeVal(diff)} diff).${passNote}${demNote}${beliWarning}`;
+  }
+}
+
+function renderTradePicker() {
+  const q = document.getElementById("tradeSearchInput").value.trim().toLowerCase();
+  const grid = document.getElementById("tradePickerGrid");
+  grid.innerHTML = "";
+
+  const matches = TRADE_ITEMS.filter((it) => {
+    if (activePickerFilter !== "all" && it.type !== activePickerFilter) return false;
+    if (q && !it.name.toLowerCase().includes(q) && !it.rarity.toLowerCase().includes(q)) return false;
+    return true;
+  }).sort((a, b) => b.value - a.value);
+
+  if (!matches.length) {
+    grid.innerHTML = `<p class="empty-note">No items match "${esc(q)}".</p>`;
+    return;
+  }
+
+  matches.forEach((it) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `picker-item r-${it.rarity}`;
+    const sub = it.robux ? `${it.robux.toLocaleString()} R$ • ${it.type === "perm" ? "Perm" : "Pass"}` : it.rarity;
+    btn.innerHTML = `
+      <div class="picker-top">
+        <div class="item-orb">${esc(it.code)}</div>
+        <div style="min-width:0">
+          <div class="picker-name">${esc(it.name)}</div>
+          <div class="picker-rarity">${esc(sub)}</div>
+        </div>
+      </div>
+      <div class="picker-stats">
+        <span class="picker-value">${fmtTradeVal(it.value)}</span>
+        <span class="picker-demand">${it.demand}/10</span>
+      </div>
+    `;
+    btn.onclick = () => {
+      const target = activePickerSide === "give" ? tradeGive : tradeGet;
+      if (target.length < MAX_TRADE_SLOTS) {
+        target.push(it);
+        renderTrade();
+      }
+      closeTradePicker();
+    };
+    grid.appendChild(btn);
+  });
+}
+
+function openTradePicker(side) {
+  activePickerSide = side;
+  document.getElementById("tradeModalTitle").textContent = side === "give" ? "Add to YOU GIVE" : "Add to YOU GET";
+  document.getElementById("tradeSearchInput").value = "";
+  document.getElementById("tradeModal").classList.remove("hidden");
+  renderTradePicker();
+  setTimeout(() => document.getElementById("tradeSearchInput").focus(), 40);
+}
+
+function closeTradePicker() {
+  document.getElementById("tradeModal").classList.add("hidden");
+}
+
+function applyPreset(key) {
+  if (key === "kitsune-passes") {
+    tradeGive = [TRADE_ITEM_MAP.get("kitsune")];
+    tradeGet = [TRADE_ITEM_MAP.get("gp-2x-mastery"), TRADE_ITEM_MAP.get("gp-2x-money")];
+  } else if (key === "dough-storage") {
+    tradeGive = [TRADE_ITEM_MAP.get("dough"), TRADE_ITEM_MAP.get("buddha")];
+    tradeGet = [TRADE_ITEM_MAP.get("gp-storage")];
+  } else if (key === "dragon-notifier") {
+    tradeGive = [TRADE_ITEM_MAP.get("dragon-east")];
+    tradeGet = [TRADE_ITEM_MAP.get("gp-notifier")];
+  }
+  tradeGive = tradeGive.filter(Boolean);
+  tradeGet = tradeGet.filter(Boolean);
+  renderTrade();
+}
+
+document.getElementById("tradeSwapBtn").onclick = () => {
+  const tmp = tradeGive;
+  tradeGive = tradeGet;
+  tradeGet = tmp;
+  renderTrade();
+};
+document.getElementById("tradeClearBtn").onclick = () => {
+  tradeGive = [];
+  tradeGet = [];
+  renderTrade();
+};
+document.querySelectorAll(".trade-preset-btn").forEach((btn) => {
+  btn.onclick = () => applyPreset(btn.dataset.preset);
+});
+document.getElementById("tradeModalClose").onclick = closeTradePicker;
+document.getElementById("tradeModalBackdrop").onclick = closeTradePicker;
+document.getElementById("tradeSearchInput").oninput = renderTradePicker;
+document.querySelectorAll(".filter-pill").forEach((btn) => {
+  btn.onclick = () => {
+    activePickerFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter-pill").forEach((b) => b.classList.toggle("active", b === btn));
+    renderTradePicker();
+  };
+});
+
+// Keyboard shortcuts: '/' focuses search, 'Escape' closes trade picker
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeTradePicker();
   const tag = (document.activeElement?.tagName || "").toLowerCase();
   if (e.key === "/" && tag !== "input" && tag !== "textarea") {
     e.preventDefault();
@@ -822,6 +1061,7 @@ document.addEventListener("keydown", (e) => {
 initBgCanvas();
 renderFeatured();
 renderSavedBars();
+renderTrade();
 
 // Auto-inspect if opened with ?placeId=...
 const initPlace = new URLSearchParams(window.location.search).get("placeId");
