@@ -24,6 +24,58 @@ function esc(s) {
     .replace(/'/g, "&#39;");
 }
 
+function formatInlineMarkdown(safeLine) {
+  return safeLine
+    .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^\*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>");
+}
+
+function formatChatMarkdown(rawText) {
+  const lines = String(rawText ?? "").replace(/\r\n/g, "\n").split("\n");
+  const out = [];
+  let listType = null;
+
+  const closeList = () => {
+    if (listType) {
+      out.push(`</${listType}>`);
+      listType = null;
+    }
+  };
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) {
+      closeList();
+      continue;
+    }
+    const ulMatch = trimmed.match(/^(?:[\*\-•])\s+(.+)$/);
+    const olMatch = trimmed.match(/^\d+\.\s+(.+)$/);
+    if (ulMatch) {
+      if (listType !== "ul") {
+        closeList();
+        out.push("<ul>");
+        listType = "ul";
+      }
+      out.push(`<li>${formatInlineMarkdown(esc(ulMatch[1]))}</li>`);
+      continue;
+    }
+    if (olMatch) {
+      if (listType !== "ol") {
+        closeList();
+        out.push("<ol>");
+        listType = "ol";
+      }
+      out.push(`<li>${formatInlineMarkdown(esc(olMatch[1]))}</li>`);
+      continue;
+    }
+    closeList();
+    out.push(`<p>${formatInlineMarkdown(esc(trimmed))}</p>`);
+  }
+  closeList();
+  return `<div class="msg-body">${out.join("")}</div>`;
+}
+
 function extractPlaceId(raw) {
   const txt = String(raw || "").trim();
   const urlMatch = txt.match(/roblox\.com\/games\/(\d+)/i);
@@ -292,7 +344,7 @@ function appendChatMessage(role, text, sourceLabel) {
   const div = document.createElement("div");
   div.className = "msg " + (role === "user" ? "msg-user" : "msg-ai");
   if (role !== "user") {
-    div.innerHTML = `<span class="msg-meta">${esc(sourceLabel || "BloxGuide AI")}</span>${esc(text)}`;
+    div.innerHTML = `<span class="msg-meta">${esc(sourceLabel || "BloxGuide AI")}</span>${formatChatMarkdown(text)}`;
   } else {
     div.textContent = text;
   }
@@ -345,7 +397,7 @@ async function askQuestion(question) {
     if (!res.ok || !data.answer) throw new Error(data.error || "Could not get answer.");
 
     const label = data.source === "gemini" ? "Gemini AI" : "Smart Assistant (Add GEMINI_API_KEY)";
-    thinking.innerHTML = `<span class="msg-meta">${esc(label)}</span>${esc(data.answer)}`;
+    thinking.innerHTML = `<span class="msg-meta">${esc(label)}</span>${formatChatMarkdown(data.answer)}`;
     chatHistory.push({ role: "user", text: q }, { role: "ai", text: data.answer });
   } catch (err) {
     thinking.innerHTML = `<span class="msg-meta">Error</span>${esc(err.message)}`;
@@ -387,6 +439,66 @@ function renderSearchResults(query, results) {
   });
   sec.classList.remove("hidden");
   sec.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function renderGamePasses(passes, fallbackIcon, sortMode = "price-asc") {
+  const list = Array.isArray(passes) ? passes.slice() : [];
+  const onSale = list.filter((p) => p.isForSale);
+  const totalRobux = onSale.reduce((sum, p) => sum + Number(p.price || 0), 0);
+
+  document.getElementById("tabPassCount").textContent = list.length;
+  document.getElementById("passCount").textContent = `${list.length} found`;
+  document.getElementById("passSummary").textContent = list.length
+    ? `${onSale.length} on sale • ${totalRobux.toLocaleString()} R$ total for all on-sale passes.`
+    : "No public gamepasses listed for this experience.";
+
+  list.sort((a, b) => {
+    if (sortMode === "name") return a.name.localeCompare(b.name);
+    if (a.isForSale !== b.isForSale) return a.isForSale ? -1 : 1;
+    if (a.isForSale && b.isForSale) {
+      return sortMode === "price-desc" ? b.price - a.price : a.price - b.price;
+    }
+    return a.name.localeCompare(b.name);
+  });
+
+  const grid = document.getElementById("passesGrid");
+  grid.innerHTML = "";
+  if (!list.length) {
+    grid.innerHTML = `<p class="empty-note">No public gamepasses listed for this game.</p>`;
+    return;
+  }
+
+  list.forEach((p) => {
+    const a = document.createElement("a");
+    a.className = "pass-card";
+    a.href = p.url || `https://www.roblox.com/game-pass/${p.id}`;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+
+    let priceCls = "pass-price";
+    let priceLabel = "Off Sale";
+    if (!p.isForSale) {
+      priceCls += " pass-price-offsale";
+    } else if (p.price === 0) {
+      priceCls += " pass-price-free";
+      priceLabel = "Free";
+    } else {
+      priceLabel = `${Number(p.price).toLocaleString()} R$`;
+    }
+
+    a.innerHTML = `
+      <img src="${esc(p.iconUrl || fallbackIcon || "")}" alt="${esc(p.name)}" loading="lazy" />
+      <div class="pass-info">
+        <div class="pass-name" title="${esc(p.name)}">${esc(p.name)}</div>
+        <div class="pass-desc" title="${esc(p.description || "")}">${esc(p.description || "Official Roblox gamepass")}</div>
+        <div class="pass-price-row">
+          <span class="${priceCls}">${esc(priceLabel)}</span>
+          <span class="pass-open">View →</span>
+        </div>
+      </div>
+    `;
+    grid.appendChild(a);
+  });
 }
 
 function renderResult(data) {
@@ -520,6 +632,10 @@ function renderResult(data) {
   // Description
   document.getElementById("gameDesc").textContent = g.description?.trim() || "(No description provided by the developer.)";
 
+  // Gamepasses
+  const passSort = document.getElementById("passSortSelect")?.value || "price-asc";
+  renderGamePasses(data.gamePasses || [], g.iconUrl, passSort);
+
   // Badges
   const badges = data.badges || [];
   document.getElementById("badgeCount").textContent = badges.length;
@@ -628,6 +744,12 @@ document.getElementById("chatForm").onsubmit = (e) => {
 
 document.getElementById("clearChatBtn").onclick = () => {
   if (currentPayload?.game) resetChat(currentPayload.game);
+};
+
+document.getElementById("passSortSelect").onchange = (e) => {
+  if (currentPayload?.game) {
+    renderGamePasses(currentPayload.gamePasses || [], currentPayload.game.iconUrl, e.target.value);
+  }
 };
 
 document.getElementById("clearSearchBtn").onclick = () => {

@@ -173,6 +173,7 @@
         <div class="tab-bar" role="tablist" aria-label="Experience details">
           <button class="tab-btn active" data-tab="overview" role="tab" aria-selected="true">Overview &amp; Guide</button>
           <button class="tab-btn" data-tab="chat" role="tab" aria-selected="false">Ask AI <span class="tab-badge">NEW</span></button>
+          <button class="tab-btn" data-tab="gamepasses" role="tab" aria-selected="false">Gamepasses <span id="tabPassCount" class="tab-count">0</span></button>
           <button class="tab-btn" data-tab="codes" role="tab" aria-selected="false">Codes &amp; Updates <span id="tabCodeCount" class="tab-count">0</span></button>
           <button class="tab-btn" data-tab="badges" role="tab" aria-selected="false">Badges <span id="tabBadgeCount" class="tab-count">0</span></button>
           <button class="tab-btn" data-tab="about" role="tab" aria-selected="false">Official Description</button>
@@ -259,6 +260,27 @@
             <input id="chatInput" type="text" placeholder="Ask anything about this Roblox game…" autocomplete="off" />
             <button id="chatSendBtn" type="submit" class="btn-primary">Ask AI</button>
           </form>
+        </div>
+      </section>
+
+      <!-- TAB: Gamepasses -->
+      <section id="tab-gamepasses" class="tab-panel">
+        <div class="surface-card">
+          <div class="card-head pass-head">
+            <div>
+              <h3>Gamepasses &amp; Robux Prices</h3>
+              <p id="passSummary" class="section-sub">All official gamepasses listed for this experience.</p>
+            </div>
+            <div class="pass-toolbar">
+              <select id="passSortSelect" class="pass-sort" aria-label="Sort gamepasses">
+                <option value="price-asc">Price: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+                <option value="name">Name: A to Z</option>
+              </select>
+              <span id="passCount" class="meta-pill pill-gold">0</span>
+            </div>
+          </div>
+          <div id="passesGrid" class="passes-grid"></div>
         </div>
       </section>
 
