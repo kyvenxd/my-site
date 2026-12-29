@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BloxTier — Live Roblox Games Tier List & Charts</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+</head>
+<body>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">BT</div>
+        <div>
+          <h1>BloxTier</h1>
+          <p class="tagline">Live Roblox Tier List &amp; Player Charts</p>
+        </div>
+      </div>
+
+      <div class="status-group">
+        <span id="dataBadge" class="status-pill status-loading">
+          <span class="dot"></span> Loading…
+        </span>
+        <button id="refreshBtn" class="btn btn-ghost" title="Refresh live counts">↻ Refresh</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main">
+    <!-- Summary KPI Cards -->
+    <section class="stats-grid" aria-label="Live summary">
+      <div class="stat-card">
+        <span class="stat-label">Tracked Games</span>
+        <strong id="kpiGames" class="stat-value">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Players Online</span>
+        <strong id="kpiPlaying" class="stat-value accent-cyan">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Total Joins (Visits)</span>
+        <strong id="kpiVisits" class="stat-value accent-gold">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">#1 Top Game</span>
+        <strong id="kpiTop" class="stat-value stat-value-sm">—</strong>
+      </div>
+    </section>
+
+    <!-- Controls Toolbar -->
+    <section class="toolbar">
+      <div class="view-tabs" role="tablist" aria-label="Display mode">
+        <button class="tab active" data-view="tier" role="tab" aria-selected="true">Tier List</button>
+        <button class="tab" data-view="charts" role="tab" aria-selected="false">Live Charts</button>
+        <button class="tab" data-view="table" role="tab" aria-selected="false">Leaderboard</button>
+      </div>
+
+      <div class="sort-group">
+        <label class="sort-label" for="sortSelect">Rank by:</label>
+        <select id="sortSelect" class="select">
+          <option value="playing">Players Online (Live)</option>
+          <option value="visits">Players Joined (Visits)</option>
+          <option value="likeRatio">Like Ratio (%)</option>
+        </select>
+      </div>
+
+      <input id="searchInput" class="input search-input" type="search" placeholder="Search games…" aria-label="Search games" />
+    </section>
+
+    <!-- Genre Filter Pills -->
+    <section id="genreBar" class="genre-bar" aria-label="Filter by genre"></section>
+
+    <!-- Add Game by Roblox Place ID (calls /api/lookup backend!) -->
+    <section class="lookup-card">
+      <form id="lookupForm" class="lookup-form">
+        <div class="lookup-text">
+          <strong>Add any Roblox game</strong>
+          <span>Paste a Place ID (from the Roblox game URL) to pull live stats from our backend API.</span>
+        </div>
+        <div class="lookup-controls">
+          <input id="placeIdInput" class="input" type="text" inputmode="numeric" placeholder="e.g. 2753915549" />
+          <button type="submit" id="addGameBtn" class="btn btn-primary">+ Add Game</button>
+        </div>
+      </form>
+      <p id="lookupStatus" class="lookup-status" role="status"></p>
+    </section>
+
+    <!-- View 1: Tier List (S / A / B / C / D) -->
+    <section id="view-tier" class="view active">
+      <div id="tierContainer" class="tier-list"></div>
+    </section>
+
+    <!-- View 2: Interactive Charts -->
+    <section id="view-charts" class="view">
+      <div class="charts-grid">
+        <div class="chart-card chart-wide">
+          <div class="chart-head">
+            <h2 id="barChartTitle">Top Games by Players Online</h2>
+            <span class="chart-sub">Auto-updates when you change the ranking metric</span>
+          </div>
+          <div class="chart-wrap chart-wrap-tall">
+            <canvas id="barChart"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-head">
+            <h2>Share of Active Players</h2>
+            <span class="chart-sub">Top 6 vs. others</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="donutChart"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-head">
+            <h2>Total Visits Breakdown</h2>
+            <span class="chart-sub">By genre category</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="genreChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- View 3: Full Sortable Leaderboard Table -->
+    <section id="view-table" class="view">
+      <div class="table-card">
+        <div class="table-scroll">
+          <table class="leaderboard">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Tier</th>
+                <th>Game</th>
+                <th>Genre</th>
+                <th class="num">Players Online</th>
+                <th class="num">Total Visits</th>
+                <th class="num">Like %</th>
+                <th class="num">Action</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p>BloxTier uses live Roblox public APIs via Vercel serverless functions (<code>/api/games</code> &amp; <code>/api/lookup</code>).</p>
+      <p id="lastUpdated">Waiting for data…</p>
+    </div>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
+
