@@ -940,6 +940,7 @@ function setActiveTradeProfile(profile) {
 
   const customRow = document.getElementById("customTradeRow");
   customRow.classList.toggle("hidden", !profile.allowCustom);
+  if (profile.key === "blox-fruits") hydrateBloxFruitsImages();
   renderTrade();
 }
 
@@ -957,6 +958,7 @@ function getItemTag(it) {
   return `${it.rarity} • ${it.demand}/10`;
 }
 
+const BF_IMG_CACHE_KEY = "bf_wiki_imgs_v1";
 const BF_IMG_DIRECT = {
   "dragon-west": "https://static.wikia.nocookie.net/roblox-blox-piece/images/2/29/Dragon_Fruit.png",
   "dragon-east": "https://static.wikia.nocookie.net/roblox-blox-piece/images/4/4b/Dragon_%28East%29_Fruit.png",
@@ -964,44 +966,110 @@ const BF_IMG_DIRECT = {
   "yeti": "https://static.wikia.nocookie.net/roblox-blox-piece/images/2/2f/Yeti_Fruit.png",
   "gas": "https://static.wikia.nocookie.net/roblox-blox-piece/images/e/ed/Gas_Fruit.png",
   "t-rex": "https://static.wikia.nocookie.net/roblox-blox-piece/images/d/d9/T-Rex_Fruit.png",
-  "dough": "https://static.wikia.nocookie.net/roblox-blox-piece/images/d/de/Dough_Fruit.png",
   "buddha": "https://static.wikia.nocookie.net/roblox-blox-piece/images/d/df/Buddha_Fruit.png",
   "magma": "https://static.wikia.nocookie.net/roblox-blox-piece/images/2/27/Magma_Fruit.png",
   "light": "https://static.wikia.nocookie.net/roblox-blox-piece/images/8/83/Light_Fruit.png",
-  "portal": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Portal_Fruit.png?width=120",
-  "ice": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Ice_Fruit.png?width=120",
-  "leopard": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Leopard_Fruit.png?width=120",
-  "mammoth": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Mammoth_Fruit.png?width=120",
-  "spirit": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Spirit_Fruit.png?width=120",
-  "venom": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Venom_Fruit.png?width=120",
-  "control": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Control_Fruit.png?width=120",
-  "shadow": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Shadow_Fruit.png?width=120",
-  "gravity": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Gravity_Fruit.png?width=120",
-  "rumble": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Rumble_Fruit.png?width=120",
-  "blizzard": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Blizzard_Fruit.png?width=120",
-  "sound": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Sound_Fruit.png?width=120",
-  "phoenix": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Phoenix_Fruit.png?width=120",
-  "spider": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Spider_Fruit.png?width=120",
-  "love": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Love_Fruit.png?width=120",
-  "quake": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Quake_Fruit.png?width=120",
-  "ghost": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Ghost_Fruit.png?width=120",
-  "dark": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Dark_Fruit.png?width=120",
-  "flame": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Flame_Fruit.png?width=120",
-  "sand": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Sand_Fruit.png?width=120",
-  "diamond": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Diamond_Fruit.png?width=120",
-  "rocket": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Rocket_Fruit.png?width=120",
-  "spin": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Spin_Fruit.png?width=120",
-  "bomb": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Bomb_Fruit.png?width=120",
-  "gp-notifier": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Fruit_Notifier.png?width=120",
-  "gp-dark-blade": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Dark_Blade.png?width=120",
-  "gp-2x-mastery": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/2x_Mastery.png?width=120",
-  "gp-2x-money": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/2x_Money.png?width=120",
-  "gp-storage": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/%2B1_Fruit_Storage.png?width=120",
-  "gp-2x-drops": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/2x_Boss_Drops.png?width=120",
-  "gp-fast-boats": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Fast_Boats.png?width=120",
-  "gp-myth-scroll": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Mythical_Scroll.png?width=120",
-  "gp-leg-scroll": "https://roblox-blox-piece.fandom.com/wiki/Special:FilePath/Legendary_Scroll.png?width=120",
 };
+
+const BF_WIKI_FILES = {
+  "dragon-west": "Dragon (West) Fruit.png",
+  "dragon-east": "Dragon (East) Fruit.png",
+  "dough": "Dough Fruit.png",
+  "leopard": "Leopard Fruit.png",
+  "mammoth": "Mammoth Fruit.png",
+  "spirit": "Spirit Fruit.png",
+  "venom": "Venom Fruit.png",
+  "control": "Control Fruit.png",
+  "shadow": "Shadow Fruit.png",
+  "gravity": "Gravity Fruit.png",
+  "rumble": "Rumble Fruit.png",
+  "portal": "Portal Fruit.png",
+  "blizzard": "Blizzard Fruit.png",
+  "sound": "Sound Fruit.png",
+  "phoenix": "Phoenix Fruit.png",
+  "spider": "Spider Fruit.png",
+  "love": "Love Fruit.png",
+  "quake": "Quake Fruit.png",
+  "ghost": "Ghost Fruit.png",
+  "ice": "Ice Fruit.png",
+  "dark": "Dark Fruit.png",
+  "flame": "Flame Fruit.png",
+  "sand": "Sand Fruit.png",
+  "diamond": "Diamond Fruit.png",
+  "rocket": "Rocket Fruit.png",
+  "spin": "Spin Fruit.png",
+  "bomb": "Bomb Fruit.png",
+  "gp-notifier": "Fruit Notifier.png",
+  "gp-dark-blade": "Dark Blade.png",
+  "gp-2x-mastery": "2x Mastery.png",
+  "gp-2x-money": "2x Money.png",
+  "gp-storage": "+1 Fruit Storage.png",
+  "gp-2x-drops": "2x Boss Drops.png",
+  "gp-fast-boats": "Fast Boats.png",
+  "gp-myth-scroll": "Mythical Scroll.png",
+  "gp-leg-scroll": "Legendary Scroll.png",
+};
+
+try {
+  const cached = JSON.parse(localStorage.getItem(BF_IMG_CACHE_KEY) || "{}");
+  Object.assign(BF_IMG_DIRECT, cached);
+} catch {}
+
+let bfHydrating = false;
+async function hydrateBloxFruitsImages() {
+  if (bfHydrating) return;
+  const missing = Object.entries(BF_WIKI_FILES).filter(([id]) => !BF_IMG_DIRECT[id]);
+  if (!missing.length) return;
+  bfHydrating = true;
+
+  const titleToId = new Map();
+  const titles = [];
+  for (const [id, file] of missing) {
+    const t = `File:${file}`;
+    titleToId.set(t.toLowerCase(), id);
+    titles.push(t);
+  }
+
+  let updated = false;
+  try {
+    // Query Fandom MediaWiki API in batches of 35 using CORS origin=*
+    for (let i = 0; i < titles.length; i += 35) {
+      const batch = titles.slice(i, i + 35);
+      const url = `https://roblox-blox-piece.fandom.com/api.php?action=query&titles=${encodeURIComponent(batch.join("|"))}&prop=imageinfo&iiprop=url&iiurlwidth=128&format=json&origin=*`;
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      const json = await res.json();
+      const pages = json?.query?.pages || {};
+      const normMap = new Map();
+      for (const n of json?.query?.normalized || []) {
+        normMap.set(n.to.toLowerCase(), n.from.toLowerCase());
+      }
+      for (const page of Object.values(pages)) {
+        const rawUrl = page?.imageinfo?.[0]?.thumburl || page?.imageinfo?.[0]?.url;
+        if (!rawUrl || !page?.title) continue;
+        const key = page.title.toLowerCase();
+        const origKey = normMap.get(key) || key;
+        const id = titleToId.get(origKey) || titleToId.get(key);
+        if (id) {
+          BF_IMG_DIRECT[id] = rawUrl;
+          updated = true;
+        }
+      }
+    }
+    if (updated) {
+      try { localStorage.setItem(BF_IMG_CACHE_KEY, JSON.stringify(BF_IMG_DIRECT)); } catch {}
+      if (activeTradeProfile?.key === "blox-fruits") {
+        renderTrade();
+        if (!document.getElementById("tradeModal").classList.contains("hidden")) {
+          renderTradePicker();
+        }
+      }
+    }
+  } catch {
+  } finally {
+    bfHydrating = false;
+  }
+}
 
 function getItemRealImage(it) {
   const id = String(it.id || "").toLowerCase();
@@ -1497,6 +1565,7 @@ initBgCanvas();
 renderFeatured();
 renderSavedBars();
 renderTrade();
+hydrateBloxFruitsImages();
 
 // Auto-inspect if opened with ?placeId=...
 const initPlace = new URLSearchParams(window.location.search).get("placeId");
