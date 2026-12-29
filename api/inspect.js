@@ -80,8 +80,9 @@ function buildFallbackGuide(game, badges) {
 }
 
 const GEMINI_MODELS = [
+  "gemini-flash-lite-latest",
+  "gemini-3.1-flash-lite",
   "gemini-2.5-flash",
-  "gemini-3.5-flash",
   "gemini-flash-latest",
 ];
 
@@ -131,7 +132,7 @@ Game Data:
             "Content-Type": "application/json",
             "x-goog-api-key": apiKey,
           },
-          signal: AbortSignal.timeout(12000),
+          signal: AbortSignal.timeout(7000),
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
             generationConfig: {
