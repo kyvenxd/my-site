@@ -79,8 +79,24 @@ function buildFallbackGuide(game, badges) {
   };
 }
 
+const GEMINI_MODELS = [
+  "gemini-2.5-flash",
+  "gemini-3.5-flash",
+  "gemini-flash-latest",
+];
+
+function extractGeminiText(json) {
+  const parts = json?.candidates?.[0]?.content?.parts;
+  if (!Array.isArray(parts)) return "";
+  return parts
+    .filter((p) => !p?.thought && typeof p?.text === "string")
+    .map((p) => p.text)
+    .join("")
+    .trim();
+}
+
 async function generateGeminiGuide(game, badges) {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
   if (!apiKey) return null;
 
   const badgeNames = badges.slice(0, 10).map((b) => b.name).join(", ");
@@ -105,40 +121,51 @@ Game Data:
 - Description: ${(game.description || "").slice(0, 1800)}
 - Sample Badges: ${badgeNames || "None listed"}`;
 
-  try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: AbortSignal.timeout(10000),
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: "application/json",
-            temperature: 0.35,
+  for (const model of GEMINI_MODELS) {
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey,
           },
-        }),
+          signal: AbortSignal.timeout(12000),
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              responseMimeType: "application/json",
+              temperature: 0.35,
+              maxOutputTokens: 1500,
+            },
+          }),
+        }
+      );
+      if (!res.ok) {
+        if (res.status === 404 || res.status === 429 || res.status === 503) continue;
+        return null;
       }
-    );
-    if (!res.ok) return null;
-    const json = await res.json();
-    const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!text) return null;
-    const parsed = JSON.parse(text);
-    if (!parsed?.summary || !Array.isArray(parsed?.howToPlay)) return null;
-    return {
-      source: "gemini",
-      summary: String(parsed.summary),
-      howToPlay: parsed.howToPlay.slice(0, 6).map(String),
-      tips: Array.isArray(parsed.tips) ? parsed.tips.slice(0, 5).map(String) : [],
-      bestFor: parsed.bestFor ? String(parsed.bestFor) : "",
-      codes: Array.isArray(parsed.codes) ? parsed.codes.slice(0, 8) : null,
-      updates: Array.isArray(parsed.updates) ? parsed.updates.slice(0, 6).map(String) : null,
-    };
-  } catch {
-    return null;
+      const json = await res.json();
+      const text = extractGeminiText(json);
+      if (!text) continue;
+      const parsed = JSON.parse(text);
+      if (!parsed?.summary || !Array.isArray(parsed?.howToPlay)) continue;
+      return {
+        source: "gemini",
+        model,
+        summary: String(parsed.summary),
+        howToPlay: parsed.howToPlay.slice(0, 6).map(String),
+        tips: Array.isArray(parsed.tips) ? parsed.tips.slice(0, 5).map(String) : [],
+        bestFor: parsed.bestFor ? String(parsed.bestFor) : "",
+        codes: Array.isArray(parsed.codes) ? parsed.codes.slice(0, 8) : null,
+        updates: Array.isArray(parsed.updates) ? parsed.updates.slice(0, 6).map(String) : null,
+      };
+    } catch {
+      continue;
+    }
   }
+  return null;
 }
 
 export default async function handler(req, res) {
