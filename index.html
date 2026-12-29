@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BloxGuide — Inspect Any Roblox Game &amp; How to Play</title>
+  <title>BloxGuide — Search &amp; Inspect Any Roblox Game</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -19,7 +19,7 @@
         <div class="brand-logo">BG</div>
         <div>
           <h1>BloxGuide</h1>
-          <p class="tagline">Roblox Game Inspector + AI How-to-Play</p>
+          <p class="tagline">Search Any Roblox Game + Codes + AI Guide</p>
         </div>
       </div>
       <span id="aiBadge" class="badge badge-neutral">Gemini Guide Ready</span>
@@ -29,17 +29,17 @@
   <main class="container main">
     <!-- Hero Search -->
     <section class="hero">
-      <h2>Paste any Roblox <span class="grad">Place ID</span> or URL</h2>
-      <p class="hero-sub">Get live player counts, visits, screenshots, badges, description, and a clear How-to-Play guide instantly.</p>
+      <h2>Search by <span class="grad">Name</span>, Place ID, or URL</h2>
+      <p class="hero-sub">Look up live player counts, screenshots, promo codes, update notes, badges, and an AI How-to-Play guide.</p>
 
       <form id="searchForm" class="search-box">
         <input
           id="placeInput"
           type="text"
-          placeholder="Paste Place ID (e.g. 2753915549) or full roblox.com game URL…"
+          placeholder="Type a game name (e.g. Doors), Place ID (2753915549), or URL…"
           autocomplete="off"
         />
-        <button id="inspectBtn" type="submit" class="btn-primary">Inspect Game</button>
+        <button id="inspectBtn" type="submit" class="btn-primary">Search</button>
       </form>
 
       <div class="quick-picks">
@@ -55,21 +55,35 @@
       <p id="statusMsg" class="status-msg" role="status"></p>
     </section>
 
-    <!-- Recent Lookups -->
-    <section id="recentWrap" class="recent-wrap hidden">
+    <!-- Saved Favorites Bar -->
+    <section id="favWrap" class="saved-row hidden">
+      <span class="quick-label fav-label">★ Favorites:</span>
+      <div id="favList" class="saved-list"></div>
+    </section>
+
+    <!-- Recent Lookups Bar -->
+    <section id="recentWrap" class="saved-row hidden">
       <span class="quick-label">Recent:</span>
-      <div id="recentList" class="recent-list"></div>
+      <div id="recentList" class="saved-list"></div>
     </section>
 
     <!-- Loading Skeleton -->
     <section id="loadingView" class="loading-card hidden">
       <div class="spinner"></div>
-      <p>Fetching live Roblox data &amp; generating guide…</p>
+      <p id="loadingText">Fetching live Roblox data…</p>
     </section>
 
-    <!-- Full Game Result -->
+    <!-- Search Results Grid (when user searches by game name!) -->
+    <section id="searchResultsSection" class="panel hidden">
+      <div class="panel-head">
+        <h3 id="searchResultsTitle">Search Results</h3>
+        <button id="clearSearchBtn" class="btn-ghost" type="button">Close</button>
+      </div>
+      <div id="searchResultsGrid" class="results-grid"></div>
+    </section>
+
+    <!-- Full Game Profile -->
     <article id="resultView" class="result hidden">
-      <!-- Banner & Header -->
       <section class="profile-card">
         <div class="banner-wrap">
           <img id="bannerImg" class="banner-img" alt="Game banner" />
@@ -88,6 +102,7 @@
             <p id="gameCreator" class="creator">by Creator</p>
           </div>
           <div class="profile-actions">
+            <button id="favBtn" class="btn-fav" type="button">☆ Save</button>
             <a id="playLink" class="btn-play" href="#" target="_blank" rel="noopener noreferrer">▶ Play on Roblox</a>
             <button id="shareBtn" class="btn-ghost" type="button">Copy ID</button>
           </div>
@@ -124,9 +139,27 @@
         </div>
       </section>
 
-      <!-- Two-Column Detail Area -->
+      <!-- Codes & Latest Updates Panel -->
+      <section class="codes-grid">
+        <div class="panel panel-codes">
+          <div class="panel-head">
+            <h3>Active / Listed Codes</h3>
+            <span id="codeCount" class="pill pill-gold">0 found</span>
+          </div>
+          <div id="codesList" class="codes-list"></div>
+        </div>
+
+        <div class="panel panel-updates">
+          <div class="panel-head">
+            <h3>Latest Update Notes</h3>
+            <span id="updateDateTag" class="pill pill-cyan">—</span>
+          </div>
+          <ul id="updatesList" class="updates-list"></ul>
+        </div>
+      </section>
+
+      <!-- Guide & Official Description -->
       <section class="details-grid">
-        <!-- AI How-to-Play Guide -->
         <div class="panel panel-guide">
           <div class="panel-head">
             <h3>How to Play &amp; Overview</h3>
@@ -147,7 +180,6 @@
           <div id="bestForBox" class="best-for"></div>
         </div>
 
-        <!-- Original Description -->
         <div class="panel">
           <div class="panel-head">
             <h3>Official Description</h3>
@@ -169,8 +201,8 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <p>Powered by official Roblox public APIs + Google Gemini via Vercel serverless backend (<code>/api/inspect</code>).</p>
-      <p>Enter any valid Roblox Place ID to inspect live data.</p>
+      <p>Powered by Roblox public APIs + Google Gemini via Vercel serverless backend (<code>/api/search</code> &amp; <code>/api/inspect</code>).</p>
+      <p>Favorites and recent history are saved privately in your browser.</p>
     </div>
   </footer>
 
