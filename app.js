@@ -85,27 +85,132 @@ function updateFavButton() {
   btn.classList.toggle("saved", saved);
 }
 
-function renderFeatured() {
+function drawFeaturedCards(items) {
   const grid = document.getElementById("featuredGrid");
   grid.innerHTML = "";
-  FEATURED.forEach((f) => {
+  items.forEach((f) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "feat-card";
+    const liveHtml = f.playing
+      ? `<span class="feat-live-pill"><i></i>${fmtCompact(f.playing)} online</span>`
+      : "";
+    const thumbHtml = f.thumbUrl
+      ? `<img class="feat-thumb" src="${esc(f.thumbUrl)}" alt="${esc(f.name)} thumbnail" loading="lazy" />`
+      : `<div class="feat-thumb" style="background:${f.grad || "linear-gradient(135deg,#1e293b,#312e81)"}"></div>`;
+    const iconHtml = f.iconUrl
+      ? `<img class="feat-icon" src="${esc(f.iconUrl)}" alt="${esc(f.name)} icon" loading="lazy" />`
+      : `<div class="feat-icon" style="display:grid;place-items:center;font-weight:800;font-size:13px;background:${f.grad || "#334155"}">${esc(f.badge || "BG")}</div>`;
+
     btn.innerHTML = `
-      <div class="feat-top">
-        <span class="feat-badge" style="background:${f.grad}">${esc(f.badge)}</span>
+      <div class="feat-thumb-wrap">
+        ${thumbHtml}
+        <div class="feat-thumb-shade"></div>
         <span class="feat-tag">${esc(f.tag)}</span>
+        ${liveHtml}
       </div>
-      <div>
-        <h3>${esc(f.name)}</h3>
-        <p>${esc(f.desc)}</p>
+      <div class="feat-body">
+        ${iconHtml}
+        <div class="feat-text">
+          <h3>${esc(f.name)}</h3>
+          <p>${esc(f.desc)}</p>
+        </div>
       </div>
       <span class="feat-go">Inspect Live →</span>
     `;
     btn.onclick = () => inspectGame(f.placeId);
     grid.appendChild(btn);
   });
+}
+
+async function renderFeatured() {
+  // Show cards immediately, then swap in live Roblox HD thumbnails, icons & online counts!
+  drawFeaturedCards(FEATURED);
+  try {
+    const res = await fetch("/api/featured");
+    if (!res.ok) return;
+    const data = await res.json();
+    if (Array.isArray(data.items) && data.items.length) {
+      const merged = data.items.map((item, i) => ({
+        ...FEATURED[i],
+        ...item,
+      }));
+      drawFeaturedCards(merged);
+    }
+  } catch {}
+}
+
+// Smooth Interactive Constellation Background Canvas
+function initBgCanvas() {
+  const canvas = document.getElementById("bgCanvas");
+  if (!canvas || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const ctx = canvas.getContext("2d");
+  let w = 0, h = 0;
+  const mouse = { x: -9999, y: -9999 };
+  const pts = [];
+  const COUNT = 52;
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener("resize", resize);
+  window.addEventListener("mousemove", (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
+  window.addEventListener("mouseleave", () => { mouse.x = -9999; mouse.y = -9999; });
+
+  for (let i = 0; i < COUNT; i++) {
+    pts.push({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      vx: (Math.random() - 0.5) * 0.42,
+      vy: (Math.random() - 0.5) * 0.42,
+      r: 1.2 + Math.random() * 1.8,
+      hue: i % 2 === 0 ? "56, 189, 248" : "167, 139, 250",
+    });
+  }
+
+  function frame() {
+    ctx.clearRect(0, 0, w, h);
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.x < 0 || p.x > w) p.vx *= -1;
+      if (p.y < 0 || p.y > h) p.vy *= -1;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${p.hue}, 0.72)`;
+      ctx.fill();
+
+      for (let j = i + 1; j < pts.length; j++) {
+        const q = pts[j];
+        const dx = p.x - q.x, dy = p.y - q.y;
+        const d = Math.hypot(dx, dy);
+        if (d < 130) {
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(q.x, q.y);
+          ctx.strokeStyle = `rgba(99, 102, 241, ${(1 - d / 130) * 0.22})`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+
+      const md = Math.hypot(p.x - mouse.x, p.y - mouse.y);
+      if (md < 165) {
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(mouse.x, mouse.y);
+        ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - md / 165) * 0.35})`;
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  frame();
 }
 
 function renderSavedBars() {
@@ -552,6 +657,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 // Boot
+initBgCanvas();
 renderFeatured();
 renderSavedBars();
 
