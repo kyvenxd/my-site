@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BloxGuide — Official Roblox Game Encyclopedia, Stats &amp; AI Guide</title>
+  <title>BloxGuide — Roblox Games, Stats, Gamepasses &amp; AI Guides</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Builder+Sans:wght@500;700;800&family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -16,41 +16,44 @@
   <div class="bg-grid" aria-hidden="true"></div>
   <canvas id="bgCanvas" class="bg-canvas" aria-hidden="true"></canvas>
 
-  <!-- Official Top Navigation -->
+  <!-- Roblox-Style Top Navigation -->
   <header class="navbar">
     <div class="container nav-inner">
       <a href="#top" id="homeLogoBtn" class="brand">
-        <span class="brand-mark">BG</span>
+        <span class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M5.4 2.5L21.5 5.4l-2.9 16.1L2.5 18.6 5.4 2.5zm5.2 7.2l-.7 3.7 3.7.7.7-3.7-3.7-.7z"/>
+          </svg>
+        </span>
         <span class="brand-copy">
           <strong>BloxGuide</strong>
-          <small>ROBLOX INTELLIGENCE</small>
         </span>
       </a>
 
       <nav class="nav-links" aria-label="Primary navigation">
-        <a href="#discover" class="nav-link active" data-nav="discover">Discover</a>
-        <a href="#inspector" class="nav-link" data-nav="inspector">Inspector</a>
+        <a href="#top" class="nav-link active">Home</a>
+        <a href="#popular" class="nav-link">Popular</a>
       </nav>
 
       <div class="nav-right">
         <span id="aiBadge" class="status-pill status-neutral">
           <span class="pulse-dot"></span>
-          <span id="aiBadgeText">API Online</span>
+          <span id="aiBadgeText">Live</span>
         </span>
       </div>
     </div>
   </header>
 
   <main id="top" class="container main">
-    <!-- Hero Command Search -->
-    <section id="discover" class="hero">
+    <!-- Hero Search -->
+    <section class="hero">
       <div class="hero-kicker">
         <span class="kicker-dot"></span>
-        LIVE ROBLOX DATA • CODES • AI ASSISTANT
+        LIVE STATS • GAMEPASSES • BADGES • AI
       </div>
-      <h1>Every Roblox game,<br /><span class="gradient-text">decoded in seconds.</span></h1>
+      <h1>Find everything about<br /><span class="gradient-text">any Roblox game.</span></h1>
       <p class="hero-sub">
-        Search by game name, Place ID, or Roblox URL to view live player counts, HD screenshots, badges, promo codes, and chat with an AI guide.
+        Search any game by name, Place ID, or Roblox link to check live players, Robux gamepasses, badges, guides, and ask AI anything.
       </p>
 
       <form id="searchForm" class="search-shell">
@@ -61,7 +64,7 @@
         <input
           id="placeInput"
           type="text"
-          placeholder="Search games like DOORS, Blox Fruits — or paste a Place ID / URL…"
+          placeholder="Search Blox Fruits, DOORS, Brookhaven, or paste a Place ID…"
           autocomplete="off"
         />
         <kbd class="kbd-hint" title="Press / to focus search">/</kbd>
@@ -80,8 +83,8 @@
     <section id="loadingView" class="loading-shell hidden">
       <div class="spinner"></div>
       <div>
-        <strong id="loadingTitle">Fetching live Roblox telemetry…</strong>
-        <p id="loadingSub">Pulling player counts, votes, screenshots, badges, and generating guide.</p>
+        <strong id="loadingTitle">Loading game details…</strong>
+        <p id="loadingSub">Checking live players, screenshots, gamepasses, badges, and AI guide.</p>
       </div>
     </section>
 
@@ -90,19 +93,19 @@
       <div class="section-head">
         <div>
           <h2 id="searchResultsTitle">Search Results</h2>
-          <p class="section-sub">Click any experience to open its full live profile and AI assistant.</p>
+          <p class="section-sub">Pick any game to open its stats, gamepasses, badges, and AI guide.</p>
         </div>
         <button id="clearSearchBtn" class="btn-secondary" type="button">Close</button>
       </div>
       <div id="searchResultsGrid" class="results-grid"></div>
     </section>
 
-    <!-- Official Featured / Discover Grid (always looks rich on home!) -->
-    <section id="featuredSection" class="featured-section">
+    <!-- Popular Roblox Games Grid -->
+    <section id="popular" class="featured-section">
       <div class="section-head">
         <div>
-          <h2>Featured Experiences</h2>
-          <p class="section-sub">Jump straight into live stats, badges, and How-to-Play guides.</p>
+          <h2>Popular Right Now</h2>
+          <p class="section-sub">Live player counts and instant game info for top Roblox games.</p>
         </div>
       </div>
       <div id="featuredGrid" class="featured-grid"></div>
@@ -131,7 +134,8 @@
           <div class="profile-cta">
             <button id="shareLinkBtn" class="btn-secondary" type="button">Share Link</button>
             <a id="playLink" class="btn-play" href="#" target="_blank" rel="noopener noreferrer">
-              ▶ Play on Roblox
+              <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+              Play
             </a>
           </div>
         </div>
@@ -412,26 +416,31 @@
     <div class="container footer-grid">
       <div class="footer-brand">
         <div class="brand">
-          <span class="brand-mark brand-mark-sm">BG</span>
+          <span class="brand-mark brand-mark-sm">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M5.4 2.5L21.5 5.4l-2.9 16.1L2.5 18.6 5.4 2.5zm5.2 7.2l-.7 3.7 3.7.7.7-3.7-3.7-.7z"/>
+            </svg>
+          </span>
           <strong>BloxGuide</strong>
         </div>
-        <p>Live Roblox game intelligence, player stats, promo codes, badges, and AI-powered How-to-Play guides.</p>
+        <p>Live Roblox game stats, Robux gamepasses, badges, trade values, and AI game guides.</p>
       </div>
       <div class="footer-col">
-        <h4>Platform</h4>
-        <a href="#discover">Discover Games</a>
-        <a href="#inspector">Game Inspector</a>
+        <h4>Top Games</h4>
+        <button class="footer-link-btn" type="button" data-quick-game="2753915549">Blox Fruits</button>
+        <button class="footer-link-btn" type="button" data-quick-game="4924922222">Brookhaven RP</button>
+        <button class="footer-link-btn" type="button" data-quick-game="6516141723">DOORS</button>
       </div>
       <div class="footer-col">
-        <h4>Endpoints</h4>
-        <span><code>/api/search</code> Omni-Search</span>
-        <span><code>/api/inspect</code> Live Telemetry</span>
-        <span><code>/api/ask</code> AI Assistant</span>
+        <h4>More</h4>
+        <button class="footer-link-btn" type="button" data-quick-game="17625359962">RIVALS</button>
+        <button class="footer-link-btn" type="button" data-quick-game="920587237">Adopt Me!</button>
+        <button class="footer-link-btn" type="button" data-quick-game="15101393044">Dress To Impress</button>
       </div>
     </div>
     <div class="container footer-bottom">
-      <p>BloxGuide is an independent community tool and is not affiliated with or endorsed by Roblox Corporation.</p>
-      <p>Built with Vercel Serverless Functions &amp; Google Gemini.</p>
+      <p>BloxGuide is a fan-made tool and is not affiliated with or endorsed by Roblox Corporation.</p>
+      <p>Live data from Roblox • Guides powered by Gemini AI</p>
     </div>
   </footer>
 

@@ -574,8 +574,8 @@ async function inspectGame(placeId) {
   document.getElementById("placeInput").value = String(placeId);
   document.getElementById("searchResultsSection").classList.add("hidden");
   document.getElementById("resultView").classList.add("hidden");
-  document.getElementById("loadingTitle").textContent = "Fetching live Roblox telemetry…";
-  document.getElementById("loadingSub").textContent = "Loading stats, HD screenshots, badges, codes & AI guide.";
+  document.getElementById("loadingTitle").textContent = "Loading game details…";
+  document.getElementById("loadingSub").textContent = "Checking live players, screenshots, gamepasses, badges & AI guide.";
   document.getElementById("loadingView").classList.remove("hidden");
 
   try {
@@ -756,59 +756,182 @@ function getItemTag(it) {
 
 function getTradeIconSvg(it) {
   const id = String(it.id || "").toLowerCase();
-  const base = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
-  if (id.includes("dragon") || id.includes("magma") || id.includes("flame") || id.includes("phoenix")) {
-    return `<svg ${base}><path d="M12 2c1.5 3.5 5 5.2 5 9.5A5 5 0 0 1 7 11.5c0-2 1-3.6 2-4.8.2 1.8 1.2 2.8 2 3.1C10.5 7 10.7 4.4 12 2z"/></svg>`;
+  const s = (body) => `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+  const permBadge = it.type === "perm" ? `<span class="item-orb-perm-tag">P</span>` : "";
+
+  let art = "";
+  if (id.includes("dragon")) {
+    const west = id.includes("west");
+    const c1 = west ? "#f97316" : "#dc2626";
+    const c2 = west ? "#7c2d12" : "#7f1d1d";
+    const horn = west ? "#fde047" : "#fbbf24";
+    art = s(`
+      <path d="M18 22L10 8l12 8zM46 22l8-14-12 8z" fill="${horn}" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M32 10c-2-5 4-7 6-4" fill="none" stroke="#4ade80" stroke-width="3.5" stroke-linecap="round"/>
+      <ellipse cx="32" cy="36" rx="19" ry="18" fill="${c1}" stroke="#0f172a" stroke-width="3"/>
+      <path d="M18 43c6 7 22 7 28 0-3 9-25 9-28 0z" fill="${c2}" opacity=".55"/>
+      <path d="M22 30c3-4 8-3 8 1M42 30c-3-4-8-3-8 1" fill="none" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M20 42l4-3 4 3 4-3 4 3 4-3 4 3" fill="none" stroke="#fde047" stroke-width="2.4" stroke-linecap="round"/>
+      <ellipse cx="24" cy="26" rx="4" ry="2.2" fill="#fff" opacity=".32" transform="rotate(-25 24 26)"/>
+    `);
+  } else if (id.includes("kitsune")) {
+    art = s(`
+      <path d="M14 26L10 8l16 11zM50 26l4-18-16 11z" fill="#e0f2fe" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M15 22l-1-9 8 6zM49 22l1-9-8 6z" fill="#38bdf8"/>
+      <path d="M12 40c-6-2-7-11-2-14M52 40c6-2 7-11 2-14" fill="none" stroke="#60a5fa" stroke-width="5" stroke-linecap="round"/>
+      <ellipse cx="32" cy="37" rx="18" ry="17" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
+      <path d="M20 34l6-3M44 34l-6-3" stroke="#0284c7" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="25" cy="37" r="2.8" fill="#0ea5e9"/><circle cx="39" cy="37" r="2.8" fill="#0ea5e9"/>
+      <path d="M27 45c2 2 8 2 10 0" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+    `);
+  } else if (id.includes("dough")) {
+    art = s(`
+      <path d="M32 10c14 0 22 9 22 24s-8 20-22 20S10 49 10 34 18 10 32 10z" fill="#f5e6c8" stroke="#0f172a" stroke-width="3"/>
+      <path d="M14 28c4-11 32-11 36 0-3 4-7 0-10 4s-5 6-8 1-6 4-9-1-6 2-9-4z" fill="#fffaf0" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="32" cy="37" r="7" fill="#2d1e14" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="24" cy="24" r="2.5" fill="#fb7185"/><circle cx="39" cy="22" r="2.5" fill="#38bdf8"/><circle cx="33" cy="27" r="2" fill="#facc15"/>
+    `);
+  } else if (id.includes("t-rex") || id.includes("trex")) {
+    art = s(`
+      <path d="M20 14l4-6 6 5 6-5 4 6" fill="#22c55e" stroke="#0f172a" stroke-width="2.4" stroke-linejoin="round"/>
+      <rect x="13" y="16" width="38" height="36" rx="16" fill="#16a34a" stroke="#0f172a" stroke-width="3"/>
+      <path d="M16 40h32v5c-3 5-29 5-32 0z" fill="#fef3c7" stroke="#0f172a" stroke-width="2"/>
+      <path d="M20 40l4-4 4 4 4-4 4 4 4-4 4 4" fill="#fff" stroke="#0f172a" stroke-width="1.6"/>
+      <circle cx="24" cy="29" r="3.5" fill="#facc15" stroke="#0f172a" stroke-width="2"/><circle cx="40" cy="29" r="3.5" fill="#facc15" stroke="#0f172a" stroke-width="2"/>
+    `);
+  } else if (id.includes("yeti")) {
+    art = s(`
+      <path d="M15 24L9 11l14 7zM49 24l6-13-14 7z" fill="#cbd5e1" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round"/>
+      <circle cx="32" cy="36" r="19" fill="#e0f2fe" stroke="#0f172a" stroke-width="3"/>
+      <path d="M15 36c3 11 31 11 34 0-3 15-31 15-34 0z" fill="#bae6fd"/>
+      <circle cx="25" cy="33" r="3.2" fill="#0284c7"/><circle cx="39" cy="33" r="3.2" fill="#0284c7"/>
+      <path d="M23 44l4-3 5 3 5-3 4 3" fill="none" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+    `);
+  } else if (id.includes("gas")) {
+    art = s(`
+      <circle cx="20" cy="17" r="6" fill="#4ade80" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="44" cy="15" r="5" fill="#a3e635" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="32" cy="37" r="18" fill="#22c55e" stroke="#0f172a" stroke-width="3"/>
+      <path d="M21 37c0-7 22-7 22 0 0 8-22 8-22 0z" fill="#14532d" opacity=".6"/>
+      <circle cx="25" cy="35" r="3" fill="#bef264"/><circle cx="39" cy="35" r="3" fill="#bef264"/>
+      <path d="M26 26c4-3 9-2 11 2" fill="none" stroke="#dcfce7" stroke-width="2.5" stroke-linecap="round"/>
+    `);
+  } else if (id.includes("leopard")) {
+    art = s(`
+      <circle cx="17" cy="20" r="7" fill="#f59e0b" stroke="#0f172a" stroke-width="2.5"/>
+      <circle cx="47" cy="20" r="7" fill="#f59e0b" stroke="#0f172a" stroke-width="2.5"/>
+      <circle cx="32" cy="37" r="18" fill="#fbbf24" stroke="#0f172a" stroke-width="3"/>
+      <circle cx="22" cy="28" r="2.6" fill="#78350f"/><circle cx="42" cy="29" r="2.6" fill="#78350f"/><circle cx="32" cy="25" r="2.4" fill="#78350f"/>
+      <circle cx="25" cy="38" r="3" fill="#0f172a"/><circle cx="39" cy="38" r="3" fill="#0f172a"/>
+      <path d="M28 45l4 3 4-3" fill="none" stroke="#78350f" stroke-width="2.5" stroke-linecap="round"/>
+    `);
+  } else if (id.includes("portal")) {
+    art = s(`
+      <circle cx="32" cy="32" r="21" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+      <ellipse cx="32" cy="32" rx="15" ry="15" fill="#1d4ed8"/>
+      <path d="M32 16a16 16 0 0 1 13 25M32 48a16 16 0 0 1-13-25" fill="none" stroke="#67e8f9" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="32" cy="32" r="7" fill="#e0f2fe"/>
+    `);
+  } else if (id.includes("buddha")) {
+    art = s(`
+      <circle cx="32" cy="32" r="22" fill="#f59e0b" opacity=".28"/>
+      <circle cx="32" cy="32" r="17" fill="#facc15" stroke="#0f172a" stroke-width="3"/>
+      <path d="M24 31c2-2 4-2 6 0M34 31c2-2 4-2 6 0M26 40c3 3 9 3 12 0" fill="none" stroke="#713f12" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="32" cy="14" r="3" fill="#fef08a"/><circle cx="14" cy="32" r="3" fill="#fef08a"/><circle cx="50" cy="32" r="3" fill="#fef08a"/>
+    `);
+  } else if (id.includes("magma")) {
+    art = s(`
+      <rect x="13" y="16" width="38" height="36" rx="16" fill="#9a3412" stroke="#0f172a" stroke-width="3"/>
+      <path d="M18 30l9 4 5-8 6 9 8-4" fill="none" stroke="#facc15" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M19 42l8-3 6 4 12-4" fill="none" stroke="#fb923c" stroke-width="3" stroke-linecap="round"/>
+      <path d="M32 16c-1-6 6-7 7-3" fill="none" stroke="#4ade80" stroke-width="3.5" stroke-linecap="round"/>
+    `);
+  } else if (id.includes("light")) {
+    art = s(`
+      <path d="M32 6l7 17 18 2-14 12 4 19-15-10-15 10 4-19L7 25l18-2z" fill="#fde047" stroke="#0f172a" stroke-width="2.8" stroke-linejoin="round"/>
+      <path d="M32 14l4 10 10 1-8 7 2 10-8-6-8 6 2-10-8-7 10-1z" fill="#fef9c3"/>
+    `);
+  } else if (id.includes("ice") || id.includes("blizzard")) {
+    art = s(`
+      <polygon points="32,8 52,20 52,44 32,56 12,44 12,20" fill="#38bdf8" stroke="#0f172a" stroke-width="3" stroke-linejoin="round"/>
+      <polygon points="32,8 52,20 32,32 12,20" fill="#bae6fd"/>
+      <polygon points="32,32 52,20 52,44 32,56" fill="#0284c7" opacity=".75"/>
+      <path d="M32 14v36M17 23l30 18" stroke="#fff" stroke-width="2" opacity=".45"/>
+    `);
+  } else if (id.includes("rumble")) {
+    art = s(`
+      <path d="M16 32c-4 0-6-4-4-8 2-5 9-6 12-3 2-6 12-8 16-2 4-2 10 2 9 8 5 1 4 9-3 9H18c-3 0-5-2-2-4z" fill="#e0f2fe" stroke="#0f172a" stroke-width="2.5"/>
+      <path d="M34 30l-7 14h6l-3 12 11-16h-6l4-10z" fill="#38bdf8" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/>
+    `);
+  } else if (id.includes("dark-blade")) {
+    art = s(`
+      <path d="M46 8L20 34l10 10L56 18z" fill="#1e293b" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M46 8L20 34l4 4L50 12z" fill="#4ade80"/>
+      <path d="M14 28l22 22" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
+      <path d="M19 45L9 55" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+    `);
+  } else if (id.includes("notifier")) {
+    art = s(`
+      <circle cx="32" cy="32" r="22" fill="#0f172a" stroke="#facc15" stroke-width="3"/>
+      <circle cx="32" cy="32" r="14" fill="none" stroke="#4ade80" stroke-width="2.2"/>
+      <circle cx="32" cy="32" r="6" fill="none" stroke="#4ade80" stroke-width="2"/>
+      <path d="M32 32l14-14" stroke="#4ade80" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cx="41" cy="24" r="3.5" fill="#facc15"/>
+    `);
+  } else if (id.includes("scroll")) {
+    art = s(`
+      <rect x="16" y="14" width="32" height="36" rx="5" fill="#fef3c7" stroke="#0f172a" stroke-width="2.8"/>
+      <rect x="12" y="12" width="40" height="8" rx="4" fill="#d97706" stroke="#0f172a" stroke-width="2.5"/>
+      <rect x="12" y="44" width="40" height="8" rx="4" fill="#d97706" stroke="#0f172a" stroke-width="2.5"/>
+      <path d="M23 28h18M23 35h13" stroke="#7c2d12" stroke-width="3" stroke-linecap="round"/>
+    `);
+  } else if (id.includes("storage")) {
+    art = s(`
+      <rect x="10" y="22" width="44" height="28" rx="5" fill="#b45309" stroke="#0f172a" stroke-width="3"/>
+      <path d="M10 26c0-9 44-9 44 0z" fill="#f59e0b" stroke="#0f172a" stroke-width="3"/>
+      <rect x="27" y="24" width="10" height="12" rx="2" fill="#facc15" stroke="#0f172a" stroke-width="2.2"/>
+      <path d="M10 30h17M37 30h17" stroke="#facc15" stroke-width="3"/>
+    `);
+  } else if (id.includes("money")) {
+    art = s(`
+      <circle cx="32" cy="32" r="21" fill="#facc15" stroke="#0f172a" stroke-width="3"/>
+      <circle cx="32" cy="32" r="15" fill="#eab308" stroke="#a16207" stroke-width="2"/>
+      <text x="32" y="40" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-weight="900" font-size="24" fill="#fff" stroke="#713f12" stroke-width="1.2">$</text>
+    `);
+  } else if (id.includes("mastery") || id.includes("drops")) {
+    art = s(`
+      <path d="M14 48L44 12l6 6L20 54z" fill="#e2e8f0" stroke="#0f172a" stroke-width="2.5"/>
+      <path d="M50 48L20 12l-6 6L44 54z" fill="#facc15" stroke="#0f172a" stroke-width="2.5"/>
+      <circle cx="32" cy="32" r="8" fill="#38bdf8" stroke="#0f172a" stroke-width="2.5"/>
+    `);
+  } else if (id.includes("boat")) {
+    art = s(`
+      <path d="M8 38h48l-8 14H16z" fill="#ef4444" stroke="#0f172a" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M32 10v28M32 12l18 22H32z" fill="#fff" stroke="#0f172a" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M12 56c6-3 14-3 20 0s14 3 20 0" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+    `);
+  } else {
+    // Stylized Devil Fruit artwork tinted by rarity!
+    const palette = {
+      mythical: ["#ef4444", "#b91c1c", "#fde047"],
+      legendary: ["#d946ef", "#7e22ce", "#f5d0fe"],
+      rare: ["#38bdf8", "#1d4ed8", "#e0f2fe"],
+      uncommon: ["#4ade80", "#15803d", "#dcfce7"],
+      common: ["#94a3b8", "#475569", "#f1f5f9"],
+      gamepass: ["#facc15", "#ea580c", "#fef9c3"],
+      perm: ["#22d3ee", "#9333ea", "#cffafe"],
+    }[it.rarity] || ["#38bdf8", "#1d4ed8", "#e0f2fe"];
+    art = s(`
+      <path d="M32 18c-1-7 6-9 8-4" fill="none" stroke="#4ade80" stroke-width="4" stroke-linecap="round"/>
+      <path d="M32 17c-4-4-11-3-12 2 5 2 9 1 12-2z" fill="#22c55e" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="32" cy="37" r="18" fill="${palette[0]}" stroke="#0f172a" stroke-width="3"/>
+      <path d="M18 44c5 8 23 8 28 0-4 10-24 10-28 0z" fill="${palette[1]}" opacity=".55"/>
+      <path d="M24 35c0-4 5-6 8-3 2 2 1 6-2 6s-4-2-3-4" fill="none" stroke="${palette[2]}" stroke-width="2.6" stroke-linecap="round"/>
+      <ellipse cx="25" cy="27" rx="4" ry="2.2" fill="#fff" opacity=".32" transform="rotate(-25 25 27)"/>
+    `);
   }
-  if (id.includes("kitsune") || id.includes("leopard") || id.includes("t-rex") || id.includes("mammoth")) {
-    return `<svg ${base}><path d="M12 2l2.6 5.6L20 9l-4 4 1 6-5-2.8L7 19l1-6-4-4 5.4-1.4z"/></svg>`;
-  }
-  if (id.includes("dark-blade")) {
-    return `<svg ${base}><path d="M14.5 3L21 9.5 10 20.5H3.5V14z"/><path d="M12 5.5l6.5 6.5"/></svg>`;
-  }
-  if (id.includes("notifier")) {
-    return `<svg ${base}><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 12l5-5"/></svg>`;
-  }
-  if (id.includes("scroll")) {
-    return `<svg ${base}><path d="M7 4h11a2 2 0 0 1 0 4H7a2 2 0 0 1 0-4z"/><path d="M6 6v12a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V6"/><path d="M10 11h5M10 15h4"/></svg>`;
-  }
-  if (id.includes("storage")) {
-    return `<svg ${base}><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>`;
-  }
-  if (id.includes("money")) {
-    return `<svg ${base}><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.8 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v12"/></svg>`;
-  }
-  if (id.includes("mastery") || id.includes("drops")) {
-    return `<svg ${base}><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>`;
-  }
-  if (id.includes("boat")) {
-    return `<svg ${base}><path d="M3 16l2 3h14l2-3z"/><path d="M12 4v9"/><path d="M12 4l6 7h-6"/></svg>`;
-  }
-  if (id.includes("ice") || id.includes("blizzard") || id.includes("yeti")) {
-    return `<svg ${base}><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1"/></svg>`;
-  }
-  if (id.includes("portal")) {
-    return `<svg ${base}><ellipse cx="12" cy="12" rx="6" ry="9"/><ellipse cx="12" cy="12" rx="2.5" ry="5"/></svg>`;
-  }
-  if (id.includes("buddha")) {
-    return `<svg ${base}><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg>`;
-  }
-  if (id.includes("rumble") || id.includes("light")) {
-    return `<svg ${base}><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>`;
-  }
-  if (id.includes("rocket")) {
-    return `<svg ${base}><path d="M12 2c3.5 3 5 6.8 5 11l-5 4-5-4c0-4.2 1.5-8 5-11z"/><circle cx="12" cy="10" r="1.8"/><path d="M9 19l3 3 3-3"/></svg>`;
-  }
-  if (id.includes("diamond")) {
-    return `<svg ${base}><path d="M6 4h12l4 5-10 11L2 9z"/><path d="M2 9h20"/></svg>`;
-  }
-  if (it.type === "perm") {
-    return `<svg ${base}><path d="M12 2l3 6 6.5.9-4.7 4.6 1.1 6.5-5.9-3.1-5.9 3.1 1.1-6.5-4.7-4.6L9 8z"/></svg>`;
-  }
-  if (it.type === "gamepass") {
-    return `<svg ${base}><path d="M3 18h18l-2-10-4.5 4L12 6l-2.5 6L5 8z"/></svg>`;
-  }
-  return `<svg ${base}><circle cx="12" cy="13" r="7"/><path d="M12 6c0-2 1.5-3.5 3.5-4"/><path d="M9 10c1-.8 2.2-1 3-.5"/></svg>`;
+
+  return `${art}${permBadge}`;
 }
 
 function renderTradeSide(side, items) {
@@ -1048,6 +1171,10 @@ document.querySelectorAll(".filter-pill").forEach((btn) => {
     document.querySelectorAll(".filter-pill").forEach((b) => b.classList.toggle("active", b === btn));
     renderTradePicker();
   };
+});
+
+document.querySelectorAll("[data-quick-game]").forEach((btn) => {
+  btn.onclick = () => inspectGame(btn.dataset.quickGame);
 });
 
 // Keyboard shortcuts: '/' focuses search, 'Escape' closes trade picker
