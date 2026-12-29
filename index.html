@@ -3,206 +3,341 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BloxGuide — Search &amp; Inspect Any Roblox Game</title>
+  <title>BloxGuide — Official Roblox Game Encyclopedia, Stats &amp; AI Guide</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="bg-glow g1"></div>
-  <div class="bg-glow g2"></div>
+  <div class="bg-mesh" aria-hidden="true"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
 
-  <header class="topbar">
-    <div class="container topbar-inner">
-      <div class="brand">
-        <div class="brand-logo">BG</div>
-        <div>
-          <h1>BloxGuide</h1>
-          <p class="tagline">Search Any Roblox Game + Codes + AI Guide</p>
-        </div>
+  <!-- Official Top Navigation -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#top" id="homeLogoBtn" class="brand">
+        <span class="brand-mark">BG</span>
+        <span class="brand-copy">
+          <strong>BloxGuide</strong>
+          <small>ROBLOX INTELLIGENCE</small>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#discover" class="nav-link active" data-nav="discover">Discover</a>
+        <a href="#inspector" class="nav-link" data-nav="inspector">Inspector</a>
+        <a href="#favorites" class="nav-link" data-nav="favorites">Favorites</a>
+      </nav>
+
+      <div class="nav-right">
+        <span id="aiBadge" class="status-pill status-neutral">
+          <span class="pulse-dot"></span>
+          <span id="aiBadgeText">API Online</span>
+        </span>
       </div>
-      <span id="aiBadge" class="badge badge-neutral">Gemini Guide Ready</span>
     </div>
   </header>
 
-  <main class="container main">
-    <!-- Hero Search -->
-    <section class="hero">
-      <h2>Search by <span class="grad">Name</span>, Place ID, or URL</h2>
-      <p class="hero-sub">Look up live player counts, screenshots, promo codes, update notes, badges, and an AI How-to-Play guide.</p>
+  <main id="top" class="container main">
+    <!-- Hero Command Search -->
+    <section id="discover" class="hero">
+      <div class="hero-kicker">
+        <span class="kicker-dot"></span>
+        LIVE ROBLOX DATA • CODES • AI ASSISTANT
+      </div>
+      <h1>Every Roblox game,<br /><span class="gradient-text">decoded in seconds.</span></h1>
+      <p class="hero-sub">
+        Search by game name, Place ID, or Roblox URL to view live player counts, HD screenshots, badges, promo codes, and chat with an AI guide.
+      </p>
 
-      <form id="searchForm" class="search-box">
+      <form id="searchForm" class="search-shell">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="M20 20l-3.5-3.5"></path>
+        </svg>
         <input
           id="placeInput"
           type="text"
-          placeholder="Type a game name (e.g. Doors), Place ID (2753915549), or URL…"
+          placeholder="Search games like DOORS, Blox Fruits — or paste a Place ID / URL…"
           autocomplete="off"
         />
+        <kbd class="kbd-hint" title="Press / to focus search">/</kbd>
         <button id="inspectBtn" type="submit" class="btn-primary">Search</button>
       </form>
 
-      <div class="quick-picks">
-        <span class="quick-label">Try:</span>
-        <button class="chip" data-id="2753915549">Blox Fruits</button>
-        <button class="chip" data-id="4924922222">Brookhaven RP</button>
-        <button class="chip" data-id="6516141723">DOORS</button>
-        <button class="chip" data-id="17625359962">RIVALS</button>
-        <button class="chip" data-id="920587237">Adopt Me!</button>
-        <button class="chip" data-id="15101393044">Dress To Impress</button>
+      <p id="statusMsg" class="status-msg" role="status"></p>
+
+      <div id="favWrap" class="chip-bar hidden">
+        <span class="bar-label bar-label-gold">★ Favorites</span>
+        <div id="favList" class="chip-list"></div>
       </div>
 
-      <p id="statusMsg" class="status-msg" role="status"></p>
+      <div id="recentWrap" class="chip-bar hidden">
+        <span class="bar-label">Recent</span>
+        <div id="recentList" class="chip-list"></div>
+      </div>
     </section>
 
-    <!-- Saved Favorites Bar -->
-    <section id="favWrap" class="saved-row hidden">
-      <span class="quick-label fav-label">★ Favorites:</span>
-      <div id="favList" class="saved-list"></div>
-    </section>
-
-    <!-- Recent Lookups Bar -->
-    <section id="recentWrap" class="saved-row hidden">
-      <span class="quick-label">Recent:</span>
-      <div id="recentList" class="saved-list"></div>
-    </section>
-
-    <!-- Loading Skeleton -->
-    <section id="loadingView" class="loading-card hidden">
+    <!-- Loading Indicator -->
+    <section id="loadingView" class="loading-shell hidden">
       <div class="spinner"></div>
-      <p id="loadingText">Fetching live Roblox data…</p>
+      <div>
+        <strong id="loadingTitle">Fetching live Roblox telemetry…</strong>
+        <p id="loadingSub">Pulling player counts, votes, screenshots, badges, and generating guide.</p>
+      </div>
     </section>
 
-    <!-- Search Results Grid (when user searches by game name!) -->
-    <section id="searchResultsSection" class="panel hidden">
-      <div class="panel-head">
-        <h3 id="searchResultsTitle">Search Results</h3>
-        <button id="clearSearchBtn" class="btn-ghost" type="button">Close</button>
+    <!-- Live Search Results Grid -->
+    <section id="searchResultsSection" class="surface-card hidden">
+      <div class="section-head">
+        <div>
+          <h2 id="searchResultsTitle">Search Results</h2>
+          <p class="section-sub">Click any experience to open its full live profile and AI assistant.</p>
+        </div>
+        <button id="clearSearchBtn" class="btn-secondary" type="button">Close</button>
       </div>
       <div id="searchResultsGrid" class="results-grid"></div>
     </section>
 
-    <!-- Full Game Profile -->
-    <article id="resultView" class="result hidden">
-      <section class="profile-card">
-        <div class="banner-wrap">
-          <img id="bannerImg" class="banner-img" alt="Game banner" />
-          <div class="banner-overlay"></div>
+    <!-- Official Featured / Discover Grid (always looks rich on home!) -->
+    <section id="featuredSection" class="featured-section">
+      <div class="section-head">
+        <div>
+          <h2>Featured Experiences</h2>
+          <p class="section-sub">Jump straight into live stats, badges, and How-to-Play guides.</p>
+        </div>
+      </div>
+      <div id="featuredGrid" class="featured-grid"></div>
+    </section>
+
+    <!-- Game Profile View -->
+    <article id="resultView" class="profile-layout hidden">
+      <div id="inspector" class="profile-hero-card">
+        <div class="banner-stage">
+          <img id="bannerImg" class="banner-img" alt="Experience banner" />
+          <div class="banner-vignette"></div>
           <div id="thumbStrip" class="thumb-strip"></div>
         </div>
 
-        <div class="profile-body">
-          <img id="gameIcon" class="game-icon" alt="Game icon" />
-          <div class="profile-info">
-            <div class="profile-tags">
-              <span id="genreTag" class="pill pill-cyan">Genre</span>
-              <span id="idTag" class="pill pill-muted">Place ID</span>
+        <div class="profile-header">
+          <img id="gameIcon" class="game-icon" alt="Experience icon" />
+          <div class="profile-title-col">
+            <div class="meta-pills">
+              <span id="genreTag" class="meta-pill pill-cyan">Genre</span>
+              <span id="idTag" class="meta-pill pill-neutral">Place ID</span>
+              <span id="serverTag" class="meta-pill pill-neutral">Max —</span>
             </div>
             <h2 id="gameTitle">Game Title</h2>
-            <p id="gameCreator" class="creator">by Creator</p>
+            <p id="gameCreator" class="creator-line">by Creator</p>
           </div>
-          <div class="profile-actions">
+          <div class="profile-cta">
             <button id="favBtn" class="btn-fav" type="button">☆ Save</button>
-            <a id="playLink" class="btn-play" href="#" target="_blank" rel="noopener noreferrer">▶ Play on Roblox</a>
-            <button id="shareBtn" class="btn-ghost" type="button">Copy ID</button>
+            <button id="shareLinkBtn" class="btn-secondary" type="button">Share Link</button>
+            <a id="playLink" class="btn-play" href="#" target="_blank" rel="noopener noreferrer">
+              ▶ Play on Roblox
+            </a>
+          </div>
+        </div>
+
+        <!-- KPI Metrics Bar -->
+        <div class="kpi-strip">
+          <div class="kpi-item">
+            <span class="kpi-label">Active Players</span>
+            <strong id="stPlaying" class="kpi-val c-cyan">0</strong>
+          </div>
+          <div class="kpi-item">
+            <span class="kpi-label">Total Visits</span>
+            <strong id="stVisits" class="kpi-val c-gold">0</strong>
+          </div>
+          <div class="kpi-item">
+            <span class="kpi-label">Like Ratio</span>
+            <strong id="stLikes" class="kpi-val c-green">0%</strong>
+            <small id="stVotes" class="kpi-sub">0 / 0 votes</small>
+          </div>
+          <div class="kpi-item">
+            <span class="kpi-label">Favorites</span>
+            <strong id="stFavs" class="kpi-val c-pink">0</strong>
+          </div>
+          <div class="kpi-item">
+            <span class="kpi-label">Last Updated</span>
+            <strong id="stUpdated" class="kpi-val kpi-val-sm">—</strong>
+            <small id="stCreated" class="kpi-sub">Created —</small>
+          </div>
+        </div>
+
+        <!-- Official Tab Bar -->
+        <div class="tab-bar" role="tablist" aria-label="Experience details">
+          <button class="tab-btn active" data-tab="overview" role="tab" aria-selected="true">Overview &amp; Guide</button>
+          <button class="tab-btn" data-tab="chat" role="tab" aria-selected="false">Ask AI <span class="tab-badge">NEW</span></button>
+          <button class="tab-btn" data-tab="codes" role="tab" aria-selected="false">Codes &amp; Updates <span id="tabCodeCount" class="tab-count">0</span></button>
+          <button class="tab-btn" data-tab="badges" role="tab" aria-selected="false">Badges <span id="tabBadgeCount" class="tab-count">0</span></button>
+          <button class="tab-btn" data-tab="about" role="tab" aria-selected="false">Official Description</button>
+        </div>
+      </div>
+
+      <!-- TAB: Overview & Guide -->
+      <section id="tab-overview" class="tab-panel active">
+        <div class="two-col">
+          <div class="surface-card guide-card">
+            <div class="card-head">
+              <div>
+                <h3>How to Play Guide</h3>
+                <p class="section-sub">Generated from live game details, genre, and badges.</p>
+              </div>
+              <span id="guideSource" class="meta-pill pill-violet">Auto Summary</span>
+            </div>
+            <p id="guideSummary" class="guide-summary"></p>
+
+            <div class="guide-block">
+              <h4>Step-by-Step Gameplay</h4>
+              <ol id="guideSteps" class="guide-list"></ol>
+            </div>
+
+            <div class="guide-block">
+              <h4>Beginner Pro Tips</h4>
+              <ul id="guideTips" class="guide-list bullet-list"></ul>
+            </div>
+
+            <div id="bestForBox" class="best-for"></div>
+          </div>
+
+          <div class="stack-col">
+            <div class="surface-card">
+              <div class="card-head">
+                <h3>Quick Ask AI</h3>
+                <button class="btn-link" type="button" data-jump-tab="chat">Open Chat →</button>
+              </div>
+              <p class="section-sub" style="margin-bottom:12px;">Have a question about strategies, progression, or codes?</p>
+              <div class="mini-prompts">
+                <button class="prompt-chip" type="button" data-ask="How do I progress fast as a beginner?">How to progress fast?</button>
+                <button class="prompt-chip" type="button" data-ask="Is this game popular and actively updated?">Is it still active?</button>
+                <button class="prompt-chip" type="button" data-ask="Are there any promo codes listed?">Any active codes?</button>
+              </div>
+            </div>
+
+            <div class="surface-card">
+              <div class="card-head">
+                <h3>Experience Metadata</h3>
+              </div>
+              <dl class="meta-table">
+                <div><dt>Creator</dt><dd id="metaCreator">—</dd></div>
+                <div><dt>Place ID</dt><dd id="metaPlaceId">—</dd></div>
+                <div><dt>Universe ID</dt><dd id="metaUniverseId">—</dd></div>
+                <div><dt>Server Size</dt><dd id="metaServer">—</dd></div>
+                <div><dt>Genre</dt><dd id="metaGenre">—</dd></div>
+              </dl>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- Live Stats Grid -->
-      <section class="stats-grid">
-        <div class="stat-card">
-          <span class="stat-label">Players Online</span>
-          <strong id="stPlaying" class="stat-val c-cyan">0</strong>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">Total Visits</span>
-          <strong id="stVisits" class="stat-val c-gold">0</strong>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">Like Ratio</span>
-          <strong id="stLikes" class="stat-val c-green">0%</strong>
-          <small id="stVotes" class="stat-sub">0 up / 0 down</small>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">Favorites</span>
-          <strong id="stFavs" class="stat-val c-pink">0</strong>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">Max Server</span>
-          <strong id="stMax" class="stat-val">0</strong>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">Last Updated</span>
-          <strong id="stUpdated" class="stat-val stat-val-sm">—</strong>
-          <small id="stCreated" class="stat-sub">Created —</small>
+      <!-- TAB: Ask AI Chat -->
+      <section id="tab-chat" class="tab-panel">
+        <div class="surface-card chat-shell">
+          <div class="card-head">
+            <div>
+              <h3>Ask BloxGuide AI</h3>
+              <p class="section-sub" id="chatContextSub">Answers grounded in live data for this experience.</p>
+            </div>
+            <button id="clearChatBtn" class="btn-secondary" type="button">Clear Chat</button>
+          </div>
+
+          <div class="mini-prompts chat-suggestions">
+            <button class="prompt-chip" type="button" data-ask="How do I play this game step by step?">How do I play?</button>
+            <button class="prompt-chip" type="button" data-ask="Give me the top 3 tips for new players.">Top 3 beginner tips</button>
+            <button class="prompt-chip" type="button" data-ask="What badges can I unlock first?">Starter badges</button>
+            <button class="prompt-chip" type="button" data-ask="How many players are online and is it well-rated?">Stats &amp; rating</button>
+          </div>
+
+          <div id="chatMessages" class="chat-messages" aria-live="polite"></div>
+
+          <form id="chatForm" class="chat-input-row">
+            <input id="chatInput" type="text" placeholder="Ask anything about this Roblox game…" autocomplete="off" />
+            <button id="chatSendBtn" type="submit" class="btn-primary">Ask AI</button>
+          </form>
         </div>
       </section>
 
-      <!-- Codes & Latest Updates Panel -->
-      <section class="codes-grid">
-        <div class="panel panel-codes">
-          <div class="panel-head">
-            <h3>Active / Listed Codes</h3>
-            <span id="codeCount" class="pill pill-gold">0 found</span>
+      <!-- TAB: Codes & Updates -->
+      <section id="tab-codes" class="tab-panel">
+        <div class="two-col">
+          <div class="surface-card">
+            <div class="card-head">
+              <h3>Listed Promo Codes</h3>
+              <span id="codeCount" class="meta-pill pill-gold">0 found</span>
+            </div>
+            <div id="codesList" class="codes-list"></div>
           </div>
-          <div id="codesList" class="codes-list"></div>
-        </div>
-
-        <div class="panel panel-updates">
-          <div class="panel-head">
-            <h3>Latest Update Notes</h3>
-            <span id="updateDateTag" class="pill pill-cyan">—</span>
+          <div class="surface-card">
+            <div class="card-head">
+              <h3>Latest Update Notes</h3>
+              <span id="updateDateTag" class="meta-pill pill-cyan">—</span>
+            </div>
+            <ul id="updatesList" class="updates-list"></ul>
           </div>
-          <ul id="updatesList" class="updates-list"></ul>
-        </div>
-      </section>
-
-      <!-- Guide & Official Description -->
-      <section class="details-grid">
-        <div class="panel panel-guide">
-          <div class="panel-head">
-            <h3>How to Play &amp; Overview</h3>
-            <span id="guideSource" class="pill pill-purple">AI Guide</span>
-          </div>
-          <p id="guideSummary" class="guide-summary"></p>
-
-          <div class="guide-section">
-            <h4>Step-by-Step: How to Play</h4>
-            <ol id="guideSteps" class="guide-steps"></ol>
-          </div>
-
-          <div class="guide-section">
-            <h4>Pro Tips</h4>
-            <ul id="guideTips" class="guide-tips"></ul>
-          </div>
-
-          <div id="bestForBox" class="best-for"></div>
-        </div>
-
-        <div class="panel">
-          <div class="panel-head">
-            <h3>Official Description</h3>
-          </div>
-          <pre id="gameDesc" class="desc-text"></pre>
         </div>
       </section>
 
-      <!-- Badges Section -->
-      <section id="badgesSection" class="panel hidden">
-        <div class="panel-head">
-          <h3>Game Badges</h3>
-          <span id="badgeCount" class="pill pill-muted">0</span>
+      <!-- TAB: Badges -->
+      <section id="tab-badges" class="tab-panel">
+        <div class="surface-card">
+          <div class="card-head">
+            <h3>Game Badges</h3>
+            <span id="badgeCount" class="meta-pill pill-neutral">0</span>
+          </div>
+          <div id="badgesGrid" class="badges-grid"></div>
         </div>
-        <div id="badgesGrid" class="badges-grid"></div>
+      </section>
+
+      <!-- TAB: Official Description -->
+      <section id="tab-about" class="tab-panel">
+        <div class="surface-card">
+          <div class="card-head">
+            <h3>Official Developer Description</h3>
+          </div>
+          <pre id="gameDesc" class="desc-pre"></pre>
+        </div>
       </section>
     </article>
+
+    <!-- Favorites Anchor Section -->
+    <section id="favorites" class="surface-card hidden">
+      <div class="section-head">
+        <div>
+          <h2>Saved Favorites</h2>
+          <p class="section-sub">Your bookmarked Roblox experiences, saved privately in this browser.</p>
+        </div>
+      </div>
+      <div id="favoritesGrid" class="results-grid"></div>
+    </section>
   </main>
 
   <footer class="footer">
-    <div class="container footer-inner">
-      <p>Powered by Roblox public APIs + Google Gemini via Vercel serverless backend (<code>/api/search</code> &amp; <code>/api/inspect</code>).</p>
-      <p>Favorites and recent history are saved privately in your browser.</p>
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <div class="brand">
+          <span class="brand-mark brand-mark-sm">BG</span>
+          <strong>BloxGuide</strong>
+        </div>
+        <p>Live Roblox game intelligence, player stats, promo codes, badges, and AI-powered How-to-Play guides.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Platform</h4>
+        <a href="#discover">Discover Games</a>
+        <a href="#inspector">Game Inspector</a>
+        <a href="#favorites">Saved Favorites</a>
+      </div>
+      <div class="footer-col">
+        <h4>Endpoints</h4>
+        <span><code>/api/search</code> Omni-Search</span>
+        <span><code>/api/inspect</code> Live Telemetry</span>
+        <span><code>/api/ask</code> AI Assistant</span>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>BloxGuide is an independent community tool and is not affiliated with or endorsed by Roblox Corporation.</p>
+      <p>Built with Vercel Serverless Functions &amp; Google Gemini.</p>
     </div>
   </footer>
 

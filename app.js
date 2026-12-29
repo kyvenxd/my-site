@@ -1,9 +1,28 @@
-// BloxGuide Frontend — Search by Game Name (/api/search) OR Place ID/URL (/api/inspect)
-// Includes Saved Favorites (localStorage), Codes (with 1-click copy) & Update Notes.
+// BloxGuide v2 — Official Roblox Game Inspector, Live Search, Codes, Favorites & AI Chat Q&A
 
 const RECENT_KEY = "bloxguide_recent_v1";
 const FAV_KEY = "bloxguide_favorites_v1";
-let currentGame = null;
+
+const FEATURED = [
+  { placeId: "2753915549", name: "Blox Fruits", tag: "RPG", desc: "Sailing, Devil Fruits, bosses & PvP seas.", badge: "BF", grad: "linear-gradient(135deg,#f97316,#ef4444)" },
+  { placeId: "4924922222", name: "Brookhaven RP", tag: "Social", desc: "Open roleplay town with houses & vehicles.", badge: "BH", grad: "linear-gradient(135deg,#0ea5e9,#3b82f6)" },
+  { placeId: "6516141723", name: "DOORS", tag: "Horror", desc: "Survive 100 haunted rooms & unique entities.", badge: "DR", grad: "linear-gradient(135deg,#7c3aed,#ec4899)" },
+  { placeId: "17625359962", name: "RIVALS", tag: "Action", desc: "Fast 1v1 to 5v5 arena FPS duels.", badge: "RV", grad: "linear-gradient(135deg,#ef4444,#f59e0b)" },
+  { placeId: "920587237", name: "Adopt Me!", tag: "Social", desc: "Collect rare pets, hatch eggs & trade.", badge: "AM", grad: "linear-gradient(135deg,#facc15,#f97316)" },
+  { placeId: "15101393044", name: "Dress To Impress", tag: "Fashion", desc: "Style outfits against the clock & win runways.", badge: "DT", grad: "linear-gradient(135deg,#f472b6,#a855f7)" },
+];
+
+let currentPayload = null;
+let chatHistory = [];
+
+function esc(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 function extractPlaceId(raw) {
   const txt = String(raw || "").trim();
@@ -35,7 +54,7 @@ function readList(key) {
 }
 
 function saveRecent(item) {
-  const list = readList(RECENT_KEY).filter((x) => x.placeId !== item.placeId);
+  const list = readList(RECENT_KEY).filter((x) => String(x.placeId) !== String(item.placeId));
   list.unshift(item);
   localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 6)));
   renderSavedBars();
@@ -51,7 +70,7 @@ function toggleFavorite(game) {
   if (list.some((x) => String(x.placeId) === pid)) {
     list = list.filter((x) => String(x.placeId) !== pid);
   } else {
-    list.unshift({ placeId: pid, name: game.name });
+    list.unshift({ placeId: pid, name: game.name, iconUrl: game.iconUrl || null, creatorName: game.creatorName || "Roblox Creator" });
   }
   localStorage.setItem(FAV_KEY, JSON.stringify(list.slice(0, 12)));
   updateFavButton();
@@ -60,28 +79,72 @@ function toggleFavorite(game) {
 
 function updateFavButton() {
   const btn = document.getElementById("favBtn");
-  if (!currentGame) return;
-  const saved = isFavorite(currentGame.rootPlaceId);
+  if (!currentPayload?.game) return;
+  const saved = isFavorite(currentPayload.game.rootPlaceId);
   btn.textContent = saved ? "★ Saved" : "☆ Save";
   btn.classList.toggle("saved", saved);
+}
+
+function renderFeatured() {
+  const grid = document.getElementById("featuredGrid");
+  grid.innerHTML = "";
+  FEATURED.forEach((f) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "feat-card";
+    btn.innerHTML = `
+      <div class="feat-top">
+        <span class="feat-badge" style="background:${f.grad}">${esc(f.badge)}</span>
+        <span class="feat-tag">${esc(f.tag)}</span>
+      </div>
+      <div>
+        <h3>${esc(f.name)}</h3>
+        <p>${esc(f.desc)}</p>
+      </div>
+      <span class="feat-go">Inspect Live →</span>
+    `;
+    btn.onclick = () => inspectGame(f.placeId);
+    grid.appendChild(btn);
+  });
 }
 
 function renderSavedBars() {
   const favs = readList(FAV_KEY);
   const favWrap = document.getElementById("favWrap");
   const favList = document.getElementById("favList");
+  const favSec = document.getElementById("favorites");
+  const favGrid = document.getElementById("favoritesGrid");
+
   if (favs.length) {
     favWrap.classList.remove("hidden");
+    favSec.classList.remove("hidden");
     favList.innerHTML = "";
+    favGrid.innerHTML = "";
     favs.forEach((item) => {
-      const btn = document.createElement("button");
-      btn.className = "chip chip-fav";
-      btn.textContent = "★ " + item.name;
-      btn.onclick = () => inspectGame(item.placeId);
-      favList.appendChild(btn);
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "chip chip-fav";
+      chip.textContent = "★ " + item.name;
+      chip.onclick = () => inspectGame(item.placeId);
+      favList.appendChild(chip);
+
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "search-card";
+      card.innerHTML = `
+        <img src="${esc(item.iconUrl || "")}" alt="${esc(item.name)}" loading="lazy" />
+        <div class="sc-info">
+          <div class="sc-name">${esc(item.name)}</div>
+          <div class="sc-meta">by ${esc(item.creatorName || "Roblox Creator")}</div>
+          <div class="sc-stat">Open Profile →</div>
+        </div>
+      `;
+      card.onclick = () => inspectGame(item.placeId);
+      favGrid.appendChild(card);
     });
   } else {
     favWrap.classList.add("hidden");
+    favSec.classList.add("hidden");
   }
 
   const rec = readList(RECENT_KEY);
@@ -92,6 +155,7 @@ function renderSavedBars() {
     recList.innerHTML = "";
     rec.forEach((item) => {
       const btn = document.createElement("button");
+      btn.type = "button";
       btn.className = "chip";
       btn.textContent = item.name;
       btn.onclick = () => inspectGame(item.placeId);
@@ -102,19 +166,97 @@ function renderSavedBars() {
   }
 }
 
+function switchTab(tabName) {
+  document.querySelectorAll(".tab-btn").forEach((b) => {
+    const active = b.dataset.tab === tabName;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-selected", active ? "true" : "false");
+  });
+  document.querySelectorAll(".tab-panel").forEach((p) => {
+    p.classList.toggle("active", p.id === `tab-${tabName}`);
+  });
+}
+
 function setBanner(url, activeIdx) {
   if (url) document.getElementById("bannerImg").src = url;
   document.querySelectorAll(".thumb-btn").forEach((b, i) => b.classList.toggle("active", i === activeIdx));
 }
 
+function appendChatMessage(role, text, sourceLabel) {
+  const box = document.getElementById("chatMessages");
+  const div = document.createElement("div");
+  div.className = "msg " + (role === "user" ? "msg-user" : "msg-ai");
+  if (role !== "user") {
+    div.innerHTML = `<span class="msg-meta">${esc(sourceLabel || "BloxGuide AI")}</span>${esc(text)}`;
+  } else {
+    div.textContent = text;
+  }
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  return div;
+}
+
+function resetChat(game) {
+  chatHistory = [];
+  const box = document.getElementById("chatMessages");
+  box.innerHTML = "";
+  document.getElementById("chatContextSub").textContent = `Answers grounded in live data for ${game.name}.`;
+  appendChatMessage(
+    "ai",
+    `Ask me anything about ${game.name} — how to start, tips, active codes, badges, or whether it's worth playing!`,
+    "BloxGuide Assistant"
+  );
+}
+
+async function askQuestion(question) {
+  const q = String(question || "").trim();
+  if (!q || !currentPayload?.game) return;
+  switchTab("chat");
+
+  const input = document.getElementById("chatInput");
+  const sendBtn = document.getElementById("chatSendBtn");
+  input.value = "";
+  sendBtn.disabled = true;
+
+  appendChatMessage("user", q);
+  const thinking = appendChatMessage("ai", "Thinking…", "BloxGuide AI");
+
+  try {
+    const res = await fetch("/api/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        question: q,
+        game: currentPayload.game,
+        badges: currentPayload.badges || [],
+        codes: currentPayload.codes || [],
+        history: chatHistory,
+      }),
+    });
+    const text = await res.text();
+    let data;
+    try { data = JSON.parse(text); }
+    catch { throw new Error("Backend /api/ask missing — add api/ask.js to GitHub."); }
+    if (!res.ok || !data.answer) throw new Error(data.error || "Could not get answer.");
+
+    const label = data.source === "gemini" ? "Gemini AI" : "Smart Assistant (Add GEMINI_API_KEY)";
+    thinking.innerHTML = `<span class="msg-meta">${esc(label)}</span>${esc(data.answer)}`;
+    chatHistory.push({ role: "user", text: q }, { role: "ai", text: data.answer });
+  } catch (err) {
+    thinking.innerHTML = `<span class="msg-meta">Error</span>${esc(err.message)}`;
+  } finally {
+    sendBtn.disabled = false;
+  }
+}
+
 function renderSearchResults(query, results) {
   const sec = document.getElementById("searchResultsSection");
   const grid = document.getElementById("searchResultsGrid");
-  document.getElementById("searchResultsTitle").textContent = `Results for "${query}" (${results.length})`;
+  document.getElementById("searchResultsTitle").textContent = `Search Results for "${query}" (${results.length})`;
   grid.innerHTML = "";
 
   if (!results.length) {
-    grid.innerHTML = `<p class="empty-note">No Roblox games found for "${query}". Try a different keyword or paste the Place ID directly.</p>`;
+    grid.innerHTML = `<p class="empty-note">No Roblox games found for "${esc(query)}". Try another name or paste a Place ID.</p>`;
     sec.classList.remove("hidden");
     return;
   }
@@ -123,11 +265,12 @@ function renderSearchResults(query, results) {
     const card = document.createElement("button");
     card.type = "button";
     card.className = "search-card";
+    const verified = g.creatorVerified ? ` <span class="verified-inline">✓</span>` : "";
     card.innerHTML = `
-      <img src="${g.iconUrl || ""}" alt="${g.name}" loading="lazy" />
+      <img src="${esc(g.iconUrl || "")}" alt="${esc(g.name)}" loading="lazy" />
       <div class="sc-info">
-        <div class="sc-name" title="${g.name}">${g.name}</div>
-        <div class="sc-meta">by ${g.creatorName} • ${g.likeRatio || 0}% 👍</div>
+        <div class="sc-name" title="${esc(g.name)}">${esc(g.name)}</div>
+        <div class="sc-meta">by ${esc(g.creatorName || "Roblox Creator")}${verified} • ${g.likeRatio || 0}% 👍</div>
         <div class="sc-stat">${fmtCompact(g.playing)} online</div>
       </div>
     `;
@@ -138,11 +281,19 @@ function renderSearchResults(query, results) {
     grid.appendChild(card);
   });
   sec.classList.remove("hidden");
+  sec.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function renderResult(data) {
+  currentPayload = data;
   const g = data.game;
-  currentGame = g;
+
+  // Update shareable URL quietly without reload
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.set("placeId", String(g.rootPlaceId));
+    window.history.replaceState({}, "", url.toString());
+  } catch {}
 
   const banners = (data.thumbnails && data.thumbnails.length) ? data.thumbnails : (g.iconUrl ? [g.iconUrl] : []);
   document.getElementById("bannerImg").src = banners[0] || "";
@@ -153,7 +304,7 @@ function renderResult(data) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "thumb-btn" + (idx === 0 ? " active" : "");
-      btn.innerHTML = `<img src="${url}" alt="Screenshot ${idx + 1}" />`;
+      btn.innerHTML = `<img src="${esc(url)}" alt="Screenshot ${idx + 1}" />`;
       btn.onclick = () => setBanner(url, idx);
       strip.appendChild(btn);
     });
@@ -161,77 +312,43 @@ function renderResult(data) {
 
   document.getElementById("gameIcon").src = g.iconUrl || "";
   document.getElementById("gameTitle").textContent = g.name;
-  document.getElementById("genreTag").textContent = g.genre || "All";
-  document.getElementById("idTag").textContent = `Place ID: ${g.rootPlaceId}`;
+  document.getElementById("genreTag").textContent = g.genre || "Experience";
+  document.getElementById("idTag").textContent = `Place ID ${g.rootPlaceId}`;
+  document.getElementById("serverTag").textContent = `Max ${g.maxPlayers || "—"} players`;
   document.getElementById("gameCreator").innerHTML =
-    `by <strong>${g.creatorName || "Unknown"}</strong>` +
-    (g.creatorVerified ? ` <span class="verified" title="Verified Creator">✓</span>` : "");
+    `by <strong>${esc(g.creatorName || "Roblox Creator")}</strong>` +
+    (g.creatorVerified ? ` <span class="verified-inline" title="Verified Creator">✓</span>` : "");
   document.getElementById("playLink").href = `https://www.roblox.com/games/${g.rootPlaceId}`;
   updateFavButton();
 
-  // Stats
+  // KPI strip
   document.getElementById("stPlaying").textContent = fmtCompact(g.playing);
   document.getElementById("stVisits").textContent = fmtCompact(g.visits);
   document.getElementById("stLikes").textContent = `${g.likeRatio || 0}%`;
   document.getElementById("stVotes").textContent = `${fmtCompact(g.upVotes)} up / ${fmtCompact(g.downVotes)} down`;
   document.getElementById("stFavs").textContent = fmtCompact(g.favorites);
-  document.getElementById("stMax").textContent = g.maxPlayers || "—";
   document.getElementById("stUpdated").textContent = fmtDate(g.updated);
   document.getElementById("stCreated").textContent = `Created ${fmtDate(g.created)}`;
 
-  // Codes
-  const codes = data.codes || [];
-  document.getElementById("codeCount").textContent = `${codes.length} found`;
-  const codesList = document.getElementById("codesList");
-  codesList.innerHTML = "";
-  if (codes.length) {
-    codes.forEach((c) => {
-      const codeStr = typeof c === "string" ? c : c.code;
-      const note = typeof c === "string" ? "From official description" : (c.note || "Listed in description");
-      const row = document.createElement("div");
-      row.className = "code-row";
-      row.innerHTML = `
-        <div class="code-main"><strong>${codeStr}</strong><span>${note}</span></div>
-        <button class="copy-code-btn" type="button">Copy</button>
-      `;
-      const btn = row.querySelector(".copy-code-btn");
-      btn.onclick = () => {
-        navigator.clipboard?.writeText(codeStr);
-        btn.textContent = "Copied!";
-        setTimeout(() => { btn.textContent = "Copy"; }, 1200);
-      };
-      codesList.appendChild(row);
-    });
-  } else {
-    codesList.innerHTML = `<p class="empty-note">No promo codes listed in the official description.</p>`;
-  }
+  // Metadata table
+  document.getElementById("metaCreator").textContent = g.creatorName || "Roblox Creator";
+  document.getElementById("metaPlaceId").textContent = String(g.rootPlaceId);
+  document.getElementById("metaUniverseId").textContent = String(g.universeId);
+  document.getElementById("metaServer").textContent = g.maxPlayers ? `${g.maxPlayers} players` : "—";
+  document.getElementById("metaGenre").textContent = g.genre || "Experience";
 
-  // Latest Updates
-  document.getElementById("updateDateTag").textContent = fmtDate(g.updated);
-  const updates = data.updates || [];
-  const updatesList = document.getElementById("updatesList");
-  updatesList.innerHTML = "";
-  if (updates.length) {
-    updates.forEach((u) => {
-      const li = document.createElement("li");
-      li.textContent = u;
-      updatesList.appendChild(li);
-    });
-  } else {
-    updatesList.innerHTML = `<li class="empty-note">Last updated on ${fmtDate(g.updated)}. Check the Official Description for patch notes.</li>`;
-  }
-
-  // AI Guide
+  // Guide
   const guide = data.guide || {};
   const badge = document.getElementById("aiBadge");
+  const badgeText = document.getElementById("aiBadgeText");
   const srcPill = document.getElementById("guideSource");
   if (guide.source === "gemini") {
-    badge.className = "badge badge-live";
-    badge.textContent = "AI Guide: Gemini Live";
+    badge.className = "status-pill status-live";
+    badgeText.textContent = "Gemini AI Live";
     srcPill.textContent = "Gemini AI Guide";
   } else {
-    badge.className = "badge badge-fallback";
-    badge.textContent = "Smart Summary (Add GEMINI_API_KEY)";
+    badge.className = "status-pill status-warn";
+    badgeText.textContent = "Live Data (No AI Key)";
     srcPill.textContent = "Auto Summary";
   }
 
@@ -254,34 +371,78 @@ function renderResult(data) {
     bestForEl.classList.add("hidden");
   }
 
+  // Codes
+  const codes = data.codes || [];
+  document.getElementById("codeCount").textContent = `${codes.length} found`;
+  document.getElementById("tabCodeCount").textContent = codes.length;
+  const codesList = document.getElementById("codesList");
+  codesList.innerHTML = "";
+  if (codes.length) {
+    codes.forEach((c) => {
+      const codeStr = typeof c === "string" ? c : c.code;
+      const note = typeof c === "string" ? "From official description" : (c.note || "Listed in description");
+      const row = document.createElement("div");
+      row.className = "code-row";
+      row.innerHTML = `
+        <div class="code-main"><strong>${esc(codeStr)}</strong><span>${esc(note)}</span></div>
+        <button class="copy-code-btn" type="button">Copy</button>
+      `;
+      const btn = row.querySelector(".copy-code-btn");
+      btn.onclick = () => {
+        navigator.clipboard?.writeText(codeStr);
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = "Copy"; }, 1200);
+      };
+      codesList.appendChild(row);
+    });
+  } else {
+    codesList.innerHTML = `<p class="empty-note">No promo codes listed in the official description.</p>`;
+  }
+
+  // Updates
+  document.getElementById("updateDateTag").textContent = fmtDate(g.updated);
+  const updates = data.updates || [];
+  const updatesList = document.getElementById("updatesList");
+  updatesList.innerHTML = "";
+  if (updates.length) {
+    updates.forEach((u) => {
+      const li = document.createElement("li"); li.textContent = u; updatesList.appendChild(li);
+    });
+  } else {
+    updatesList.innerHTML = `<li class="empty-note">Last updated on ${fmtDate(g.updated)}. Check Official Description for full patch notes.</li>`;
+  }
+
+  // Description
   document.getElementById("gameDesc").textContent = g.description?.trim() || "(No description provided by the developer.)";
 
   // Badges
   const badges = data.badges || [];
-  const badgesSec = document.getElementById("badgesSection");
+  document.getElementById("badgeCount").textContent = badges.length;
+  document.getElementById("tabBadgeCount").textContent = badges.length;
   const badgesGrid = document.getElementById("badgesGrid");
+  badgesGrid.innerHTML = "";
   if (badges.length) {
-    badgesSec.classList.remove("hidden");
-    document.getElementById("badgeCount").textContent = badges.length;
-    badgesGrid.innerHTML = "";
     badges.forEach((b) => {
       const card = document.createElement("div");
       card.className = "badge-card";
       const pct = b.winRate != null ? `${(b.winRate * 100).toFixed(1)}% earn rate` : "Badge";
       card.innerHTML = `
-        <img src="${b.iconUrl || g.iconUrl || ""}" alt="${b.name}" loading="lazy" />
+        <img src="${esc(b.iconUrl || g.iconUrl || "")}" alt="${esc(b.name)}" loading="lazy" />
         <div class="badge-info">
-          <div class="badge-name" title="${b.name}">${b.name}</div>
-          <div class="badge-rate">${pct}</div>
+          <div class="badge-name" title="${esc(b.name)}">${esc(b.name)}</div>
+          <div class="badge-rate">${esc(pct)}</div>
         </div>
       `;
       badgesGrid.appendChild(card);
     });
   } else {
-    badgesSec.classList.add("hidden");
+    badgesGrid.innerHTML = `<p class="empty-note">No public badges listed for this game.</p>`;
   }
 
+  resetChat(g);
+  switchTab("overview");
   document.getElementById("resultView").classList.remove("hidden");
+  document.getElementById("resultView").scrollIntoView({ behavior: "smooth", block: "start" });
   saveRecent({ placeId: String(g.rootPlaceId), name: g.name });
 }
 
@@ -289,8 +450,10 @@ async function inspectGame(placeId) {
   const statusEl = document.getElementById("statusMsg");
   statusEl.textContent = "";
   document.getElementById("placeInput").value = String(placeId);
+  document.getElementById("searchResultsSection").classList.add("hidden");
   document.getElementById("resultView").classList.add("hidden");
-  document.getElementById("loadingText").textContent = "Fetching live Roblox data & generating guide…";
+  document.getElementById("loadingTitle").textContent = "Fetching live Roblox telemetry…";
+  document.getElementById("loadingSub").textContent = "Loading stats, HD screenshots, badges, codes & AI guide.";
   document.getElementById("loadingView").classList.remove("hidden");
 
   try {
@@ -312,7 +475,8 @@ async function searchByName(query) {
   const statusEl = document.getElementById("statusMsg");
   statusEl.textContent = "";
   document.getElementById("searchResultsSection").classList.add("hidden");
-  document.getElementById("loadingText").textContent = `Searching Roblox for "${query}"…`;
+  document.getElementById("loadingTitle").textContent = `Searching Roblox for "${query}"…`;
+  document.getElementById("loadingSub").textContent = "Fetching matching experiences, creators & active counts.";
   document.getElementById("loadingView").classList.remove("hidden");
 
   try {
@@ -320,7 +484,7 @@ async function searchByName(query) {
     const text = await res.text();
     let data;
     try { data = JSON.parse(text); }
-    catch { throw new Error("Backend /api/search missing — add api/search.js to GitHub."); }
+    catch { throw new Error("Backend /api/search missing — verify api/search.js on GitHub."); }
     if (!res.ok) throw new Error(data.error || "Search failed.");
     renderSearchResults(query, data.results || []);
   } catch (err) {
@@ -330,40 +494,69 @@ async function searchByName(query) {
   }
 }
 
+// Event Wiring
 document.getElementById("searchForm").onsubmit = (e) => {
   e.preventDefault();
   const raw = document.getElementById("placeInput").value.trim();
   if (!raw) return;
   const pid = extractPlaceId(raw);
-  if (pid) {
-    document.getElementById("searchResultsSection").classList.add("hidden");
-    inspectGame(pid);
-  } else {
-    searchByName(raw);
-  }
+  if (pid) inspectGame(pid);
+  else searchByName(raw);
 };
 
-document.querySelectorAll(".chip[data-id]").forEach((btn) => {
-  btn.onclick = () => {
-    document.getElementById("searchResultsSection").classList.add("hidden");
-    inspectGame(btn.dataset.id);
-  };
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+  btn.onclick = () => switchTab(btn.dataset.tab);
 });
+
+document.querySelectorAll("[data-jump-tab]").forEach((btn) => {
+  btn.onclick = () => switchTab(btn.dataset.jumpTab);
+});
+
+document.querySelectorAll(".prompt-chip").forEach((btn) => {
+  btn.onclick = () => askQuestion(btn.dataset.ask);
+});
+
+document.getElementById("chatForm").onsubmit = (e) => {
+  e.preventDefault();
+  askQuestion(document.getElementById("chatInput").value);
+};
+
+document.getElementById("clearChatBtn").onclick = () => {
+  if (currentPayload?.game) resetChat(currentPayload.game);
+};
 
 document.getElementById("clearSearchBtn").onclick = () => {
   document.getElementById("searchResultsSection").classList.add("hidden");
 };
 
 document.getElementById("favBtn").onclick = () => {
-  if (currentGame) toggleFavorite(currentGame);
+  if (currentPayload?.game) toggleFavorite(currentPayload.game);
 };
 
-document.getElementById("shareBtn").onclick = () => {
-  if (!currentGame) return;
-  navigator.clipboard?.writeText(String(currentGame.rootPlaceId));
-  const btn = document.getElementById("shareBtn");
-  btn.textContent = "Copied!";
-  setTimeout(() => { btn.textContent = "Copy ID"; }, 1200);
+document.getElementById("shareLinkBtn").onclick = () => {
+  if (!currentPayload?.game) return;
+  const url = `${window.location.origin}${window.location.pathname}?placeId=${currentPayload.game.rootPlaceId}`;
+  navigator.clipboard?.writeText(url);
+  const btn = document.getElementById("shareLinkBtn");
+  btn.textContent = "Link Copied!";
+  setTimeout(() => { btn.textContent = "Share Link"; }, 1400);
 };
 
+// Keyboard shortcut: press '/' to focus search
+document.addEventListener("keydown", (e) => {
+  const tag = (document.activeElement?.tagName || "").toLowerCase();
+  if (e.key === "/" && tag !== "input" && tag !== "textarea") {
+    e.preventDefault();
+    document.getElementById("placeInput").focus();
+  }
+});
+
+// Boot
+renderFeatured();
 renderSavedBars();
+
+// Auto-inspect if opened with ?placeId=...
+const initPlace = new URLSearchParams(window.location.search).get("placeId");
+if (initPlace && extractPlaceId(initPlace)) {
+  inspectGame(extractPlaceId(initPlace));
+}
