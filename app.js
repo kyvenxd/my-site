@@ -438,7 +438,7 @@ function renderGamePasses(passes, fallbackIcon, sortMode = "price-asc", debugNot
   });
 }
 
-function renderResult(data) {
+function renderResult(data, shouldScroll = true) {
   currentPayload = data;
   const g = data.game;
 
@@ -570,11 +570,13 @@ function renderResult(data) {
   resetChat(g);
   switchTab("overview");
   document.getElementById("resultView").classList.remove("hidden");
-  document.getElementById("resultView").scrollIntoView({ behavior: "smooth", block: "start" });
+  if (shouldScroll) {
+    document.getElementById("resultView").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
   saveRecent({ placeId: String(g.rootPlaceId), name: g.name });
 }
 
-async function inspectGame(placeId) {
+async function inspectGame(placeId, shouldScroll = true) {
   const statusEl = document.getElementById("statusMsg");
   statusEl.textContent = "";
   document.getElementById("placeInput").value = String(placeId);
@@ -591,7 +593,7 @@ async function inspectGame(placeId) {
     try { data = JSON.parse(text); }
     catch { throw new Error("Backend /api/inspect missing — verify api/inspect.js on GitHub."); }
     if (!res.ok || !data.game) throw new Error(data.error || "Could not inspect this game.");
-    renderResult(data);
+    renderResult(data, shouldScroll);
   } catch (err) {
     statusEl.textContent = err.message;
   } finally {
@@ -940,7 +942,7 @@ function setActiveTradeProfile(profile) {
 
   const customRow = document.getElementById("customTradeRow");
   customRow.classList.toggle("hidden", !profile.allowCustom);
-  if (profile.key === "blox-fruits") hydrateBloxFruitsImages();
+  if (profile.key && profile.key !== "custom") hydrateGameImages(profile.key);
   renderTrade();
 }
 
@@ -958,7 +960,7 @@ function getItemTag(it) {
   return `${it.rarity} • ${it.demand}/10`;
 }
 
-const BF_IMG_CACHE_KEY = "bf_wiki_imgs_v2";
+const GAME_IMG_CACHE_PREFIX = "bg_trade_imgs_v3_";
 const BF_IMG_DIRECT = {
   "dragon-west": "https://static.wikia.nocookie.net/roblox-blox-piece/images/2/29/Dragon_Fruit.png",
   "dragon-east": "https://static.wikia.nocookie.net/roblox-blox-piece/images/4/4b/Dragon_%28East%29_Fruit.png",
@@ -971,29 +973,34 @@ const BF_IMG_DIRECT = {
   "light": "https://static.wikia.nocookie.net/roblox-blox-piece/images/8/83/Light_Fruit.png",
 };
 
-try {
-  const cached = JSON.parse(localStorage.getItem(BF_IMG_CACHE_KEY) || "{}");
-  Object.assign(BF_IMG_DIRECT, cached);
-} catch {}
+const hydratedGames = new Set();
+const hydratingGames = new Set();
 
-let bfHydrated = false;
-let bfHydrating = false;
-async function hydrateBloxFruitsImages() {
-  if (bfHydrating || bfHydrated) return;
-  if (Object.keys(BF_IMG_DIRECT).length >= 35) {
-    bfHydrated = true;
-    return;
-  }
-  bfHydrating = true;
+// Load cached images for all supported trading games immediately
+["blox-fruits", "king-legacy", "adopt-me", "mm2", "ps99"].forEach((gKey) => {
   try {
-    const res = await fetch("/api/fruit-images");
+    const cached = JSON.parse(localStorage.getItem(GAME_IMG_CACHE_PREFIX + gKey) || "{}");
+    if (Object.keys(cached).length) {
+      Object.assign(BF_IMG_DIRECT, cached);
+      if (Object.keys(cached).length >= 6) hydratedGames.add(gKey);
+    }
+  } catch {}
+});
+
+async function hydrateGameImages(gameKey) {
+  if (!gameKey || gameKey === "custom" || hydratedGames.has(gameKey) || hydratingGames.has(gameKey)) return;
+  hydratingGames.add(gameKey);
+  try {
+    const res = await fetch(`/api/fruit-images?game=${encodeURIComponent(gameKey)}`);
     if (!res.ok) return;
     const data = await res.json();
     if (data?.images && typeof data.images === "object") {
       Object.assign(BF_IMG_DIRECT, data.images);
-      bfHydrated = true;
-      try { localStorage.setItem(BF_IMG_CACHE_KEY, JSON.stringify(BF_IMG_DIRECT)); } catch {}
-      if (activeTradeProfile?.key === "blox-fruits") {
+      if (Object.keys(data.images).length > 0) {
+        hydratedGames.add(gameKey);
+        try { localStorage.setItem(GAME_IMG_CACHE_PREFIX + gameKey, JSON.stringify(data.images)); } catch {}
+      }
+      if (activeTradeProfile?.key === gameKey) {
         renderTrade();
         if (!document.getElementById("tradeModal").classList.contains("hidden")) {
           renderTradePicker();
@@ -1002,7 +1009,7 @@ async function hydrateBloxFruitsImages() {
     }
   } catch {
   } finally {
-    bfHydrating = false;
+    hydratingGames.delete(gameKey);
   }
 }
 
@@ -1495,15 +1502,34 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+// Prevent browser from jumping/auto-scrolling on reload
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+
+// Clicking logo clears ?placeId= so future reloads stay at top
+document.getElementById("homeLogoBtn").onclick = (e) => {
+  e.preventDefault();
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("placeId");
+    window.history.replaceState({}, "", url.pathname);
+  } catch {}
+  document.getElementById("resultView").classList.add("hidden");
+  document.getElementById("searchResultsSection").classList.add("hidden");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
+
 // Boot
 initBgCanvas();
 renderFeatured();
 renderSavedBars();
 renderTrade();
-hydrateBloxFruitsImages();
+hydrateGameImages("blox-fruits");
 
-// Auto-inspect if opened with ?placeId=...
+// Auto-inspect if opened with ?placeId=..., WITHOUT auto-scrolling down
 const initPlace = new URLSearchParams(window.location.search).get("placeId");
 if (initPlace && extractPlaceId(initPlace)) {
-  inspectGame(extractPlaceId(initPlace));
+  window.scrollTo(0, 0);
+  inspectGame(extractPlaceId(initPlace), false);
+} else {
+  window.scrollTo(0, 0);
 }
