@@ -31,6 +31,66 @@ function buildSmartFallbackAnswer(question, game, badges, codes) {
   return `${game.name} is a ${game.genre || "Roblox"} game by ${game.creatorName} with ${Number(game.playing || 0).toLocaleString()} players online and a ${game.likeRatio || 0}% rating. Add a free GEMINI_API_KEY in Vercel → Settings → Environment Variables to unlock full custom AI answers!`;
 }
 
+const GEMINI_MODELS = [
+  "gemini-2.5-flash",
+  "gemini-3.5-flash",
+  "gemini-flash-latest",
+];
+
+function extractGeminiText(json) {
+  const parts = json?.candidates?.[0]?.content?.parts;
+  if (!Array.isArray(parts)) return "";
+  return parts
+    .filter((p) => !p?.thought && typeof p?.text === "string")
+    .map((p) => p.text)
+    .join("")
+    .trim();
+}
+
+async function callGemini(apiKey, prompt) {
+  let lastError = "unknown_error";
+  for (const model of GEMINI_MODELS) {
+    try {
+      const gRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey,
+          },
+          signal: AbortSignal.timeout(12000),
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0.45,
+              maxOutputTokens: 1024,
+            },
+          }),
+        }
+      );
+
+      if (!gRes.ok) {
+        const errBody = await gRes.json().catch(() => ({}));
+        const msg = String(errBody?.error?.message || gRes.statusText || "").slice(0, 140);
+        lastError = `${model}: HTTP ${gRes.status}${msg ? " - " + msg : ""}`;
+        // Retry next model only on 404 (not found / deprecated) or 429/503 transient errors
+        if (gRes.status === 404 || gRes.status === 429 || gRes.status === 503) continue;
+        break;
+      }
+
+      const json = await gRes.json();
+      const answer = extractGeminiText(json);
+      if (answer) return { ok: true, model, answer };
+      const finish = json?.candidates?.[0]?.finishReason || "empty";
+      lastError = `${model}: empty_output (${finish})`;
+    } catch (err) {
+      lastError = `${model}: ${String(err?.message || "request_failed").slice(0, 120)}`;
+    }
+  }
+  return { ok: false, error: lastError };
+}
+
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -51,11 +111,12 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Missing question or game context." });
     }
 
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
     if (!apiKey) {
       return res.status(200).json({
         source: "fallback",
-        answer: buildSmartFallbackAnswer(question, game, badges, codes),
+        debug: "GEMINI_API_KEY missing in this Vercel deployment",
+        answer: `${buildSmartFallbackAnswer(question, game, badges, codes)}\n\n[Debug: GEMINI_API_KEY missing in this Vercel deployment]`,
       });
     }
 
@@ -86,36 +147,16 @@ ${chatContext || "(First message)"}
 
 Player Question: ${question}`;
 
-    const gRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: AbortSignal.timeout(10000),
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.45, maxOutputTokens: 320 },
-        }),
-      }
-    );
-
-    if (!gRes.ok) {
+    const result = await callGemini(apiKey, prompt);
+    if (!result.ok) {
       return res.status(200).json({
         source: "fallback",
-        answer: buildSmartFallbackAnswer(question, game, badges, codes),
+        debug: result.error,
+        answer: `${buildSmartFallbackAnswer(question, game, badges, codes)}\n\n[Debug: ${result.error}]`,
       });
     }
 
-    const json = await gRes.json();
-    const answer = json?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-    if (!answer) {
-      return res.status(200).json({
-        source: "fallback",
-        answer: buildSmartFallbackAnswer(question, game, badges, codes),
-      });
-    }
-
-    return res.status(200).json({ source: "gemini", answer });
+    return res.status(200).json({ source: "gemini", model: result.model, answer: result.answer });
   } catch (err) {
     return res.status(500).json({ error: err.message || "AI request failed." });
   }
