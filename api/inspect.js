@@ -289,16 +289,28 @@ export default async function handler(req, res) {
       return res.status(404).json({ error: `Could not find a Roblox game for Place ID ${placeId}.` });
     }
 
-    const [gamesJson, votesJson, iconsJson, thumbsJson, badgesJson, passResult] = await Promise.all([
+    const [gamesJson, votesJson, iconsJson, thumbsJson, badgeRes, passResult] = await Promise.all([
       safeJson(`https://games.roblox.com/v1/games?universeIds=${uid}`),
       safeJson(`https://games.roblox.com/v1/games/votes?universeIds=${uid}`),
       safeJson(`https://thumbnails.roblox.com/v1/games/icons?universeIds=${uid}&returnPolicy=PlaceHolder&size=512x512&format=Png&isCircular=false`),
       safeJson(`https://thumbnails.roblox.com/v1/games/multiget/universes?universeIds=${uid}&countPerUniverse=5&defaults=true&size=768x432&format=Png&isCircular=false`),
-      safeJson(`https://badges.roblox.com/v1/universes/${uid}/badges?limit=12&sortOrder=Asc`),
+      safeFetchJson(`https://badges.roblox.com/v1/universes/${uid}/badges?limit=25&sortOrder=Asc`, 5000),
       fetchGamePasses(uid),
     ]);
     const gamePasses = passResult?.gamePasses || [];
     const gamePassDebug = passResult?.debug || "";
+
+    let badgesJson = badgeRes.ok ? badgeRes.data : null;
+    let badgeDebug = badgeRes.ok ? `asc:200(${badgesJson?.data?.length || 0})` : `asc:${badgeRes.status}`;
+    if (!badgesJson?.data?.length) {
+      const badgeRes2 = await safeFetchJson(`https://badges.roblox.com/v1/universes/${uid}/badges?limit=25&sortOrder=Desc`, 4500);
+      if (badgeRes2.ok && badgeRes2.data?.data?.length) {
+        badgesJson = badgeRes2.data;
+        badgeDebug += `, desc:200(${badgesJson.data.length})`;
+      } else {
+        badgeDebug += `, desc:${badgeRes2.status}`;
+      }
+    }
 
     const gData = gamesJson?.data?.[0];
     if (!gData) {
@@ -360,7 +372,7 @@ export default async function handler(req, res) {
     const codes = (geminiGuide?.codes && geminiGuide.codes.length) ? geminiGuide.codes : parsed.codes;
     const updates = (geminiGuide?.updates && geminiGuide.updates.length) ? geminiGuide.updates : parsed.updates;
 
-    return res.status(200).json({ game, thumbnails, badges, gamePasses, gamePassDebug, guide, codes, updates });
+    return res.status(200).json({ game, thumbnails, badges, badgeDebug, gamePasses, gamePassDebug, guide, codes, updates });
   } catch (err) {
     return res.status(500).json({ error: err.message || "Unexpected server error." });
   }

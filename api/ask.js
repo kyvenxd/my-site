@@ -7,10 +7,10 @@ function buildSmartFallbackAnswer(question, game, badges, codes, hasKey = false)
     ? " (Gemini AI is temporarily busy — try again in a few seconds.)"
     : " (Tip: add a free GEMINI_API_KEY in Vercel to unlock deep AI answers!)";
   if (q.includes("code") || q.includes("promo") || q.includes("redeem")) {
-    if (codes && codes.length) {
-      return `Here are the codes found in ${game.name}'s official description: ${codes.map((c) => typeof c === "string" ? c : c.code).join(", ")}. Check the Codes & Updates tab to copy them in one click.`;
-    }
-    return `No promo codes are listed in ${game.name}'s official Roblox description right now. Developers usually post fresh codes on their Discord or X/Twitter linked on the game page.`;
+    const descCodes = (codes && codes.length)
+      ? codes.map((c) => typeof c === "string" ? c : c.code).join(", ")
+      : "none listed directly in the Roblox description";
+    return `Codes found in ${game.name}'s description: ${descCodes}. For both **working/active codes** and **previous/expired codes**, retry when Gemini AI is available — it can list community codes and expired ones clearly.${tail}`;
   }
   if (q.includes("player") || q.includes("online") || q.includes("popular") || q.includes("alive") || q.includes("dead")) {
     return `${game.name} currently has ${Number(game.playing || 0).toLocaleString()} players online, ${Number(game.visits || 0).toLocaleString()} total visits, and a ${game.likeRatio || 0}% like ratio — ${game.playing > 10000 ? "very active!" : "a smaller, active community."}`;
@@ -130,7 +130,13 @@ export default async function handler(req, res) {
       .join("\n");
 
     const prompt = `You are BloxGuide AI, a friendly, sharp Roblox game expert assistant.
-Answer the player's question concisely (2-5 clear sentences or short bullets) using the live Roblox data below and general accurate knowledge of this game. Never invent fake promo codes.
+Answer the player's question concisely using the live Roblox data below and accurate knowledge of this game.
+When the player asks about promo codes / redeem codes:
+- Never just reply "no codes listed".
+- Always organize your answer into two clear sections using bold headings and bullet points:
+  1. **Active / Working Codes** (include any codes from the official description plus well-known active community codes for this game and their rewards; note that codes can expire anytime).
+  2. **Previous / Expired Codes** (list known older or expired codes for this game so players know what used to work).
+- Only include real codes you actually know for this game — never invent random fake codes.
 
 Game Context:
 - Title: ${game.name}
@@ -164,3 +170,4 @@ Player Question: ${question}`;
     return res.status(500).json({ error: err.message || "AI request failed." });
   }
 }
+
