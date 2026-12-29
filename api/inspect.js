@@ -1,5 +1,5 @@
 // Vercel Serverless Backend: GET /api/inspect?placeId=2753915549
-// Fetches live Roblox game info, screenshots, votes, badges + generates a How-to-Play guide using Google Gemini (if GEMINI_API_KEY is set).
+// Fetches live Roblox game info, screenshots, votes, badges + extracts promo codes & updates + generates AI How-to-Play guide (if GEMINI_API_KEY is set).
 
 async function safeJson(url) {
   try {
@@ -9,6 +9,42 @@ async function safeJson(url) {
   } catch {
     return null;
   }
+}
+
+// Smart regex parser for promo codes & latest update notes in developer descriptions
+function extractCodesAndUpdates(description) {
+  const desc = String(description || "");
+  const lines = desc.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+
+  const codes = [];
+  const seenCodes = new Set();
+  const codeWordRegex = /\b(?:code|use code|promo code|redeem)\s*[:\-–]?\s*["'`]?([A-Za-z0-9_!]{3,24})["'`]?/gi;
+
+  for (const line of lines) {
+    let m;
+    while ((m = codeWordRegex.exec(line)) !== null) {
+      const raw = m[1];
+      const upper = raw.toUpperCase();
+      // Skip common non-code English words
+      const ignore = new Set(["FOR", "THE", "AND", "NEW", "FREE", "HERE", "BELOW", "GAME", "LIKE", "LIKES", "MORE", "IS", "IN", "AT", "ON", "TO", "OF", "WITH", "SOON", "NEXT", "UPDATE", "CODES", "REWARDS", "REWARD", "THIS", "YOUR"]);
+      if (!ignore.has(upper) && !seenCodes.has(upper)) {
+        seenCodes.add(upper);
+        codes.push({ code: raw, note: "From official description" });
+      }
+    }
+  }
+
+  // Extract update lines (e.g. "UPDATE 12", "[UPD]", "NEW!", "v1.4", patch bullets)
+  const updates = [];
+  const updateTrigger = /(update|upd\b|patch|changelog|new\s*[:!-]|added\b|v\d+\.\d+)/i;
+  for (let i = 0; i < lines.length && updates.length < 6; i++) {
+    const ln = lines[i];
+    if (updateTrigger.test(ln) && ln.length <= 160 && !/^https?:/i.test(ln)) {
+      updates.push(ln.replace(/^[•\-*–\s]+/, ""));
+    }
+  }
+
+  return { codes: codes.slice(0, 8), updates };
 }
 
 function buildFallbackGuide(game, badges) {
@@ -23,14 +59,14 @@ function buildFallbackGuide(game, badges) {
     badges.length
       ? `Start unlocking early badges like "${badges[0].name}" to track your progress.`
       : `Explore the main area and interact with NPCs, shops, or buttons to progress.`,
-    `Play with friends or check the description for official codes, updates, and controls.`,
+    `Play with friends or check the Codes & Updates box for official rewards and patch notes.`,
   ];
 
   const tips = [
     game.likeRatio >= 90
-      ? `Community favorite (${game.likeRatio}% liked) — worth bookmarking!`
+      ? `Community favorite (${game.likeRatio}% liked) — worth saving to Favorites!`
       : `Check likes (${game.likeRatio}%) and recent update date (${game.updated?.slice(0, 10) || "recent"}) to see active updates.`,
-    `Use Favoriting on Roblox so you get notified when ${game.creatorName} pushes new updates.`,
+    `Click "☆ Save" at the top right to bookmark ${game.name} in your Favorites bar.`,
     `Add a free GEMINI_API_KEY in Vercel → Settings → Environment Variables to unlock full AI-written How-to-Play guides!`,
   ];
 
@@ -53,8 +89,11 @@ async function generateGeminiGuide(game, badges) {
   "summary": "2-3 crisp sentences explaining what the game is about.",
   "howToPlay": ["4-5 clear step-by-step instructions on how to play and progress"],
   "tips": ["3-4 useful beginner tips based on the game"],
-  "bestFor": "1 short sentence describing who will enjoy this game"
+  "bestFor": "1 short sentence describing who will enjoy this game",
+  "codes": [{"code": "EXACTCODE", "note": "short reward note if stated"}],
+  "updates": ["up to 4 short latest update highlights found in description"]
 }
+Only include promo codes that appear verbatim in the description. Never invent codes.
 
 Game Data:
 - Name: ${game.name}
@@ -63,7 +102,7 @@ Game Data:
 - Players Online: ${game.playing}
 - Total Visits: ${game.visits}
 - Like Ratio: ${game.likeRatio}%
-- Description: ${(game.description || "").slice(0, 1400)}
+- Description: ${(game.description || "").slice(0, 1800)}
 - Sample Badges: ${badgeNames || "None listed"}`;
 
   try {
@@ -77,7 +116,7 @@ Game Data:
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: {
             responseMimeType: "application/json",
-            temperature: 0.4,
+            temperature: 0.35,
           },
         }),
       }
@@ -94,6 +133,8 @@ Game Data:
       howToPlay: parsed.howToPlay.slice(0, 6).map(String),
       tips: Array.isArray(parsed.tips) ? parsed.tips.slice(0, 5).map(String) : [],
       bestFor: parsed.bestFor ? String(parsed.bestFor) : "",
+      codes: Array.isArray(parsed.codes) ? parsed.codes.slice(0, 8) : null,
+      updates: Array.isArray(parsed.updates) ? parsed.updates.slice(0, 6).map(String) : null,
     };
   } catch {
     return null;
@@ -110,14 +151,12 @@ export default async function handler(req, res) {
   }
 
   try {
-    // 1. Place ID -> Universe ID
     const uJson = await safeJson(`https://apis.roblox.com/universes/v1/places/${placeId}/universe`);
     const uid = uJson?.universeId;
     if (!uid) {
       return res.status(404).json({ error: `Could not find a Roblox game for Place ID ${placeId}.` });
     }
 
-    // 2. Fetch live Roblox details, votes, icons, HD banners & badges in parallel
     const [gamesJson, votesJson, iconsJson, thumbsJson, badgesJson] = await Promise.all([
       safeJson(`https://games.roblox.com/v1/games?universeIds=${uid}`),
       safeJson(`https://games.roblox.com/v1/games/votes?universeIds=${uid}`),
@@ -141,7 +180,6 @@ export default async function handler(req, res) {
     const rawThumbs = thumbsJson?.data?.[0]?.thumbnails || [];
     const thumbnails = rawThumbs.map((t) => t.imageUrl).filter(Boolean);
 
-    // Fetch badge icon thumbnails in one batch
     const rawBadges = badgesJson?.data || [];
     let badgeIconMap = new Map();
     if (rawBadges.length) {
@@ -180,10 +218,14 @@ export default async function handler(req, res) {
       iconUrl,
     };
 
-    // 3. Generate AI "How to Play" guide using Gemini (or clean fallback if no key)
-    const guide = (await generateGeminiGuide(game, badges)) || buildFallbackGuide(game, badges);
+    const parsed = extractCodesAndUpdates(game.description);
+    const geminiGuide = await generateGeminiGuide(game, badges);
+    const guide = geminiGuide || buildFallbackGuide(game, badges);
 
-    return res.status(200).json({ game, thumbnails, badges, guide });
+    const codes = (geminiGuide?.codes && geminiGuide.codes.length) ? geminiGuide.codes : parsed.codes;
+    const updates = (geminiGuide?.updates && geminiGuide.updates.length) ? geminiGuide.updates : parsed.updates;
+
+    return res.status(200).json({ game, thumbnails, badges, guide, codes, updates });
   } catch (err) {
     return res.status(500).json({ error: err.message || "Unexpected server error." });
   }
