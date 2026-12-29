@@ -1,8 +1,11 @@
 // Vercel Serverless Backend: POST /api/ask
 // AI Q&A ("Ask About This Game") powered by Google Gemini (gemini-2.5-flash), with smart local fallback if GEMINI_API_KEY is missing.
 
-function buildSmartFallbackAnswer(question, game, badges, codes) {
+function buildSmartFallbackAnswer(question, game, badges, codes, hasKey = false) {
   const q = String(question || "").toLowerCase();
+  const tail = hasKey
+    ? " (Gemini AI is temporarily busy — try again in a few seconds.)"
+    : " (Tip: add a free GEMINI_API_KEY in Vercel to unlock deep AI answers!)";
   if (q.includes("code") || q.includes("promo") || q.includes("redeem")) {
     if (codes && codes.length) {
       return `Here are the codes found in ${game.name}'s official description: ${codes.map((c) => typeof c === "string" ? c : c.code).join(", ")}. Check the Codes & Updates tab to copy them in one click.`;
@@ -26,14 +29,15 @@ function buildSmartFallbackAnswer(question, game, badges, codes) {
     return `${game.name} was last updated on ${dt}. Open the Codes & Updates tab or Official Description to read the latest notes.`;
   }
   if (q.includes("play") || q.includes("start") || q.includes("begin") || q.includes("tip") || q.includes("how")) {
-    return `Click "Play on Roblox" to jump into ${game.name}. Follow the spawn tutorial, check the Overview & Guide tab for steps, and unlock early badges like "${badges?.[0]?.name || "the starter badge"}". (Tip: add a free GEMINI_API_KEY in Vercel to unlock deep AI answers!)`;
+    return `Click "Play on Roblox" to jump into ${game.name}. Follow the spawn tutorial, check the Overview & Guide tab for steps, and unlock early badges like "${badges?.[0]?.name || "the starter badge"}".${tail}`;
   }
-  return `${game.name} is a ${game.genre || "Roblox"} game by ${game.creatorName} with ${Number(game.playing || 0).toLocaleString()} players online and a ${game.likeRatio || 0}% rating. Add a free GEMINI_API_KEY in Vercel → Settings → Environment Variables to unlock full custom AI answers!`;
+  return `${game.name} is a ${game.genre || "Roblox"} game by ${game.creatorName} with ${Number(game.playing || 0).toLocaleString()} players online and a ${game.likeRatio || 0}% rating.${hasKey ? " Gemini AI is temporarily busy — click Ask AI again in a few seconds!" : " Add a free GEMINI_API_KEY in Vercel → Settings → Environment Variables to unlock full custom AI answers!"}`;
 }
 
 const GEMINI_MODELS = [
+  "gemini-flash-lite-latest",
+  "gemini-3.1-flash-lite",
   "gemini-2.5-flash",
-  "gemini-3.5-flash",
   "gemini-flash-latest",
 ];
 
@@ -48,7 +52,7 @@ function extractGeminiText(json) {
 }
 
 async function callGemini(apiKey, prompt) {
-  let lastError = "unknown_error";
+  const attempts = [];
   for (const model of GEMINI_MODELS) {
     try {
       const gRes = await fetch(
@@ -59,7 +63,7 @@ async function callGemini(apiKey, prompt) {
             "Content-Type": "application/json",
             "x-goog-api-key": apiKey,
           },
-          signal: AbortSignal.timeout(12000),
+          signal: AbortSignal.timeout(7000),
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
             generationConfig: {
@@ -72,9 +76,8 @@ async function callGemini(apiKey, prompt) {
 
       if (!gRes.ok) {
         const errBody = await gRes.json().catch(() => ({}));
-        const msg = String(errBody?.error?.message || gRes.statusText || "").slice(0, 140);
-        lastError = `${model}: HTTP ${gRes.status}${msg ? " - " + msg : ""}`;
-        // Retry next model only on 404 (not found / deprecated) or 429/503 transient errors
+        const msg = String(errBody?.error?.message || gRes.statusText || "").slice(0, 80);
+        attempts.push(`${model}:${gRes.status}${msg ? " (" + msg + ")" : ""}`);
         if (gRes.status === 404 || gRes.status === 429 || gRes.status === 503) continue;
         break;
       }
@@ -83,12 +86,12 @@ async function callGemini(apiKey, prompt) {
       const answer = extractGeminiText(json);
       if (answer) return { ok: true, model, answer };
       const finish = json?.candidates?.[0]?.finishReason || "empty";
-      lastError = `${model}: empty_output (${finish})`;
+      attempts.push(`${model}:empty(${finish})`);
     } catch (err) {
-      lastError = `${model}: ${String(err?.message || "request_failed").slice(0, 120)}`;
+      attempts.push(`${model}:${String(err?.message || "timeout").slice(0, 60)}`);
     }
   }
-  return { ok: false, error: lastError };
+  return { ok: false, error: attempts.join(" | ") };
 }
 
 export default async function handler(req, res) {
@@ -152,7 +155,7 @@ Player Question: ${question}`;
       return res.status(200).json({
         source: "fallback",
         debug: result.error,
-        answer: `${buildSmartFallbackAnswer(question, game, badges, codes)}\n\n[Debug: ${result.error}]`,
+        answer: `${buildSmartFallbackAnswer(question, game, badges, codes, true)}\n\n[Debug: ${result.error}]`,
       });
     }
 
@@ -161,4 +164,3 @@ Player Question: ${question}`;
     return res.status(500).json({ error: err.message || "AI request failed." });
   }
 }
-
