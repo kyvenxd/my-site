@@ -30,7 +30,6 @@
       <nav class="nav-links" aria-label="Primary navigation">
         <a href="#discover" class="nav-link active" data-nav="discover">Discover</a>
         <a href="#inspector" class="nav-link" data-nav="inspector">Inspector</a>
-        <a href="#trade-calc" class="nav-link" data-nav="trade-calc">Trade Calc</a>
       </nav>
 
       <div class="nav-right">
@@ -167,8 +166,8 @@
         <div class="tab-bar" role="tablist" aria-label="Experience details">
           <button class="tab-btn active" data-tab="overview" role="tab" aria-selected="true">Overview &amp; Guide</button>
           <button class="tab-btn" data-tab="chat" role="tab" aria-selected="false">Ask AI <span class="tab-badge">NEW</span></button>
+          <button id="tradeTabBtn" class="tab-btn hidden" data-tab="trade" role="tab" aria-selected="false">Trade Calc <span class="tab-badge tab-badge-gold">BF</span></button>
           <button class="tab-btn" data-tab="gamepasses" role="tab" aria-selected="false">Gamepasses <span id="tabPassCount" class="tab-count">0</span></button>
-          <button class="tab-btn" data-tab="codes" role="tab" aria-selected="false">Codes &amp; Updates <span id="tabCodeCount" class="tab-count">0</span></button>
           <button class="tab-btn" data-tab="badges" role="tab" aria-selected="false">Badges <span id="tabBadgeCount" class="tab-count">0</span></button>
           <button class="tab-btn" data-tab="about" role="tab" aria-selected="false">Official Description</button>
         </div>
@@ -257,6 +256,90 @@
         </div>
       </section>
 
+      <!-- TAB: Blox Fruits Trade Calculator (Only shown when inspecting Blox Fruits) -->
+      <section id="tab-trade" class="tab-panel">
+        <div id="trade-calc" class="trade-section">
+          <div class="section-head trade-top-head">
+            <div>
+              <span class="trade-kicker">BLOX FRUITS • FRUITS • PERMS • GAMEPASSES</span>
+              <h2>Trade Value Calculator</h2>
+              <p class="section-sub">Compare fruits, permanent fruits, and gamepasses with live Win / Fair / Loss recommendations.</p>
+            </div>
+            <div class="trade-top-actions">
+              <button id="tradeSwapBtn" class="btn-secondary" type="button">⇄ Swap Sides</button>
+              <button id="tradeClearBtn" class="btn-secondary" type="button">Clear All</button>
+            </div>
+          </div>
+
+          <div class="trade-arena">
+            <!-- YOU GIVE -->
+            <div class="trade-side trade-side-give">
+              <div class="trade-side-head">
+                <div>
+                  <span class="side-pill side-pill-give">YOU GIVE</span>
+                  <strong id="giveTotalVal" class="side-total">0</strong>
+                </div>
+                <div class="side-meta-right">
+                  <span id="giveBeli">Beli: 0</span>
+                  <span id="giveDemand">Demand: —</span>
+                </div>
+              </div>
+              <div id="giveSlots" class="trade-slots"></div>
+            </div>
+
+            <!-- CENTER VS + VERDICT -->
+            <div class="trade-center">
+              <div class="vs-orb">VS</div>
+              <div id="tradeVerdictBox" class="verdict-box verdict-neutral">
+                <span id="verdictLabel" class="verdict-label">ADD ITEMS</span>
+                <strong id="verdictDiff" class="verdict-diff">0</strong>
+                <small id="verdictPct" class="verdict-pct">Pick fruits or passes</small>
+              </div>
+            </div>
+
+            <!-- YOU GET -->
+            <div class="trade-side trade-side-get">
+              <div class="trade-side-head">
+                <div>
+                  <span class="side-pill side-pill-get">YOU GET</span>
+                  <strong id="getTotalVal" class="side-total">0</strong>
+                </div>
+                <div class="side-meta-right">
+                  <span id="getBeli">Beli: 0</span>
+                  <span id="getDemand">Demand: —</span>
+                </div>
+              </div>
+              <div id="getSlots" class="trade-slots"></div>
+            </div>
+          </div>
+
+          <!-- Animated Balance Bar -->
+          <div class="trade-meter-card">
+            <div class="meter-labels">
+              <span>You Give (<strong id="meterGivePct">50%</strong>)</span>
+              <span id="meterStatusText">Balanced — add items to calculate</span>
+              <span>You Get (<strong id="meterGetPct">50%</strong>)</span>
+            </div>
+            <div class="meter-track">
+              <div id="meterGiveFill" class="meter-fill-give" style="width:50%"></div>
+              <div id="meterGetFill" class="meter-fill-get" style="width:50%"></div>
+              <div id="meterPin" class="meter-pin" style="left:50%"></div>
+            </div>
+          </div>
+
+          <!-- Smart Recommendation -->
+          <div id="tradeRecBox" class="trade-rec">
+            <div class="trade-rec-icon" id="tradeRecIcon">⚖</div>
+            <div class="trade-rec-body">
+              <strong id="tradeRecTitle">Ready to calculate</strong>
+              <p id="tradeRecText">Click any empty slot above to add fruits, permanent fruits, or gamepasses and check if the trade is a Win, Fair, or Loss.</p>
+            </div>
+          </div>
+
+          <p class="trade-disclaimer">Community trade values are estimates (2026) and shift with updates. Always double-check live demand before confirming big trades.</p>
+        </div>
+      </section>
+
       <!-- TAB: Gamepasses -->
       <section id="tab-gamepasses" class="tab-panel">
         <div class="surface-card">
@@ -275,26 +358,6 @@
             </div>
           </div>
           <div id="passesGrid" class="passes-grid"></div>
-        </div>
-      </section>
-
-      <!-- TAB: Codes & Updates -->
-      <section id="tab-codes" class="tab-panel">
-        <div class="two-col">
-          <div class="surface-card">
-            <div class="card-head">
-              <h3>Listed Promo Codes</h3>
-              <span id="codeCount" class="meta-pill pill-gold">0 found</span>
-            </div>
-            <div id="codesList" class="codes-list"></div>
-          </div>
-          <div class="surface-card">
-            <div class="card-head">
-              <h3>Latest Update Notes</h3>
-              <span id="updateDateTag" class="meta-pill pill-cyan">—</span>
-            </div>
-            <ul id="updatesList" class="updates-list"></ul>
-          </div>
         </div>
       </section>
 
@@ -319,95 +382,6 @@
         </div>
       </section>
     </article>
-
-    <!-- Trade Value Calculator (Replaces Favorites) -->
-    <section id="trade-calc" class="trade-section">
-      <div class="section-head trade-top-head">
-        <div>
-          <span class="trade-kicker">BLOX FRUITS • FRUITS • PERMS • GAMEPASSES</span>
-          <h2>Trade Value Calculator</h2>
-          <p class="section-sub">Compare fruits, permanent fruits, and gamepasses with live Win / Fair / Loss recommendations.</p>
-        </div>
-        <div class="trade-top-actions">
-          <button id="tradeSwapBtn" class="btn-secondary" type="button">⇄ Swap Sides</button>
-          <button id="tradeClearBtn" class="btn-secondary" type="button">Clear All</button>
-        </div>
-      </div>
-
-      <div class="trade-presets">
-        <span class="bar-label">Quick Try</span>
-        <button class="chip trade-preset-btn" type="button" data-preset="kitsune-passes">Kitsune ↔ 2x Mastery + Money</button>
-        <button class="chip trade-preset-btn" type="button" data-preset="dough-storage">Dough + Buddha ↔ +1 Storage</button>
-        <button class="chip trade-preset-btn" type="button" data-preset="dragon-notifier">Dragon (East) ↔ Fruit Notifier</button>
-      </div>
-
-      <div class="trade-arena">
-        <!-- YOU GIVE -->
-        <div class="trade-side trade-side-give">
-          <div class="trade-side-head">
-            <div>
-              <span class="side-pill side-pill-give">YOU GIVE</span>
-              <strong id="giveTotalVal" class="side-total">0</strong>
-            </div>
-            <div class="side-meta-right">
-              <span id="giveBeli">Beli: 0</span>
-              <span id="giveDemand">Demand: —</span>
-            </div>
-          </div>
-          <div id="giveSlots" class="trade-slots"></div>
-        </div>
-
-        <!-- CENTER VS + VERDICT -->
-        <div class="trade-center">
-          <div class="vs-orb">VS</div>
-          <div id="tradeVerdictBox" class="verdict-box verdict-neutral">
-            <span id="verdictLabel" class="verdict-label">ADD ITEMS</span>
-            <strong id="verdictDiff" class="verdict-diff">0</strong>
-            <small id="verdictPct" class="verdict-pct">Pick fruits or passes</small>
-          </div>
-        </div>
-
-        <!-- YOU GET -->
-        <div class="trade-side trade-side-get">
-          <div class="trade-side-head">
-            <div>
-              <span class="side-pill side-pill-get">YOU GET</span>
-              <strong id="getTotalVal" class="side-total">0</strong>
-            </div>
-            <div class="side-meta-right">
-              <span id="getBeli">Beli: 0</span>
-              <span id="getDemand">Demand: —</span>
-            </div>
-          </div>
-          <div id="getSlots" class="trade-slots"></div>
-        </div>
-      </div>
-
-      <!-- Animated Balance Bar -->
-      <div class="trade-meter-card">
-        <div class="meter-labels">
-          <span>You Give (<strong id="meterGivePct">50%</strong>)</span>
-          <span id="meterStatusText">Balanced — add items to calculate</span>
-          <span>You Get (<strong id="meterGetPct">50%</strong>)</span>
-        </div>
-        <div class="meter-track">
-          <div id="meterGiveFill" class="meter-fill-give" style="width:50%"></div>
-          <div id="meterGetFill" class="meter-fill-get" style="width:50%"></div>
-          <div id="meterPin" class="meter-pin" style="left:50%"></div>
-        </div>
-      </div>
-
-      <!-- Smart Recommendation -->
-      <div id="tradeRecBox" class="trade-rec">
-        <div class="trade-rec-icon" id="tradeRecIcon">⚖</div>
-        <div class="trade-rec-body">
-          <strong id="tradeRecTitle">Ready to calculate</strong>
-          <p id="tradeRecText">Click any empty slot above to add fruits, permanent fruits, or gamepasses and check if the trade is a Win, Fair, or Loss.</p>
-        </div>
-      </div>
-
-      <p class="trade-disclaimer">Community trade values are estimates (2026) and shift with updates. Always double-check live demand before confirming big trades.</p>
-    </section>
 
     <!-- Trade Item Picker Modal -->
     <div id="tradeModal" class="trade-modal hidden" role="dialog" aria-modal="true" aria-labelledby="tradeModalTitle">
@@ -447,7 +421,6 @@
         <h4>Platform</h4>
         <a href="#discover">Discover Games</a>
         <a href="#inspector">Game Inspector</a>
-        <a href="#trade-calc">Trade Calculator</a>
       </div>
       <div class="footer-col">
         <h4>Endpoints</h4>

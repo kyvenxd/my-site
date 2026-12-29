@@ -524,46 +524,10 @@ function renderResult(data) {
     bestForEl.classList.add("hidden");
   }
 
-  // Codes
-  const codes = data.codes || [];
-  document.getElementById("codeCount").textContent = `${codes.length} found`;
-  document.getElementById("tabCodeCount").textContent = codes.length;
-  const codesList = document.getElementById("codesList");
-  codesList.innerHTML = "";
-  if (codes.length) {
-    codes.forEach((c) => {
-      const codeStr = typeof c === "string" ? c : c.code;
-      const note = typeof c === "string" ? "From official description" : (c.note || "Listed in description");
-      const row = document.createElement("div");
-      row.className = "code-row";
-      row.innerHTML = `
-        <div class="code-main"><strong>${esc(codeStr)}</strong><span>${esc(note)}</span></div>
-        <button class="copy-code-btn" type="button">Copy</button>
-      `;
-      const btn = row.querySelector(".copy-code-btn");
-      btn.onclick = () => {
-        navigator.clipboard?.writeText(codeStr);
-        btn.textContent = "Copied!";
-        setTimeout(() => { btn.textContent = "Copy"; }, 1200);
-      };
-      codesList.appendChild(row);
-    });
-  } else {
-    codesList.innerHTML = `<p class="empty-note">No promo codes listed in the official description.</p>`;
-  }
-
-  // Updates
-  document.getElementById("updateDateTag").textContent = fmtDate(g.updated);
-  const updates = data.updates || [];
-  const updatesList = document.getElementById("updatesList");
-  updatesList.innerHTML = "";
-  if (updates.length) {
-    updates.forEach((u) => {
-      const li = document.createElement("li"); li.textContent = u; updatesList.appendChild(li);
-    });
-  } else {
-    updatesList.innerHTML = `<li class="empty-note">Last updated on ${fmtDate(g.updated)}. Check Official Description for full patch notes.</li>`;
-  }
+  // Show Trade Calc tab ONLY for Blox Fruits
+  const isBF = Number(g.rootPlaceId) === 2753915549 || Number(g.universeId) === 994732206 || /blox\s*fruits/i.test(g.name || "");
+  const tradeTabBtn = document.getElementById("tradeTabBtn");
+  if (tradeTabBtn) tradeTabBtn.classList.toggle("hidden", !isBF);
 
   // Description
   document.getElementById("gameDesc").textContent = g.description?.trim() || "(No description provided by the developer.)";
@@ -593,7 +557,8 @@ function renderResult(data) {
       badgesGrid.appendChild(card);
     });
   } else {
-    badgesGrid.innerHTML = `<p class="empty-note">No public badges listed for this game.</p>`;
+    const dbg = data.badgeDebug ? `<br /><small style="opacity:0.75">API status: ${esc(data.badgeDebug)}</small>` : "";
+    badgesGrid.innerHTML = `<p class="empty-note">No public badges listed for this game.${dbg}</p>`;
   }
 
   resetChat(g);
@@ -789,6 +754,63 @@ function getItemTag(it) {
   return `${it.rarity} • ${it.demand}/10`;
 }
 
+function getTradeIconSvg(it) {
+  const id = String(it.id || "").toLowerCase();
+  const base = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+  if (id.includes("dragon") || id.includes("magma") || id.includes("flame") || id.includes("phoenix")) {
+    return `<svg ${base}><path d="M12 2c1.5 3.5 5 5.2 5 9.5A5 5 0 0 1 7 11.5c0-2 1-3.6 2-4.8.2 1.8 1.2 2.8 2 3.1C10.5 7 10.7 4.4 12 2z"/></svg>`;
+  }
+  if (id.includes("kitsune") || id.includes("leopard") || id.includes("t-rex") || id.includes("mammoth")) {
+    return `<svg ${base}><path d="M12 2l2.6 5.6L20 9l-4 4 1 6-5-2.8L7 19l1-6-4-4 5.4-1.4z"/></svg>`;
+  }
+  if (id.includes("dark-blade")) {
+    return `<svg ${base}><path d="M14.5 3L21 9.5 10 20.5H3.5V14z"/><path d="M12 5.5l6.5 6.5"/></svg>`;
+  }
+  if (id.includes("notifier")) {
+    return `<svg ${base}><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 12l5-5"/></svg>`;
+  }
+  if (id.includes("scroll")) {
+    return `<svg ${base}><path d="M7 4h11a2 2 0 0 1 0 4H7a2 2 0 0 1 0-4z"/><path d="M6 6v12a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V6"/><path d="M10 11h5M10 15h4"/></svg>`;
+  }
+  if (id.includes("storage")) {
+    return `<svg ${base}><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>`;
+  }
+  if (id.includes("money")) {
+    return `<svg ${base}><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.8 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v12"/></svg>`;
+  }
+  if (id.includes("mastery") || id.includes("drops")) {
+    return `<svg ${base}><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>`;
+  }
+  if (id.includes("boat")) {
+    return `<svg ${base}><path d="M3 16l2 3h14l2-3z"/><path d="M12 4v9"/><path d="M12 4l6 7h-6"/></svg>`;
+  }
+  if (id.includes("ice") || id.includes("blizzard") || id.includes("yeti")) {
+    return `<svg ${base}><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1"/></svg>`;
+  }
+  if (id.includes("portal")) {
+    return `<svg ${base}><ellipse cx="12" cy="12" rx="6" ry="9"/><ellipse cx="12" cy="12" rx="2.5" ry="5"/></svg>`;
+  }
+  if (id.includes("buddha")) {
+    return `<svg ${base}><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg>`;
+  }
+  if (id.includes("rumble") || id.includes("light")) {
+    return `<svg ${base}><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>`;
+  }
+  if (id.includes("rocket")) {
+    return `<svg ${base}><path d="M12 2c3.5 3 5 6.8 5 11l-5 4-5-4c0-4.2 1.5-8 5-11z"/><circle cx="12" cy="10" r="1.8"/><path d="M9 19l3 3 3-3"/></svg>`;
+  }
+  if (id.includes("diamond")) {
+    return `<svg ${base}><path d="M6 4h12l4 5-10 11L2 9z"/><path d="M2 9h20"/></svg>`;
+  }
+  if (it.type === "perm") {
+    return `<svg ${base}><path d="M12 2l3 6 6.5.9-4.7 4.6 1.1 6.5-5.9-3.1-5.9 3.1 1.1-6.5-4.7-4.6L9 8z"/></svg>`;
+  }
+  if (it.type === "gamepass") {
+    return `<svg ${base}><path d="M3 18h18l-2-10-4.5 4L12 6l-2.5 6L5 8z"/></svg>`;
+  }
+  return `<svg ${base}><circle cx="12" cy="13" r="7"/><path d="M12 6c0-2 1.5-3.5 3.5-4"/><path d="M9 10c1-.8 2.2-1 3-.5"/></svg>`;
+}
+
 function renderTradeSide(side, items) {
   const box = document.getElementById(side === "give" ? "giveSlots" : "getSlots");
   box.innerHTML = "";
@@ -800,7 +822,7 @@ function renderTradeSide(side, items) {
       slot.className = `trade-slot trade-slot-filled r-${it.rarity}`;
       slot.innerHTML = `
         <button class="slot-remove" type="button" aria-label="Remove ${esc(it.name)}">×</button>
-        <div class="item-orb">${esc(it.code)}</div>
+        <div class="item-orb">${getTradeIconSvg(it)}</div>
         <div class="slot-name" title="${esc(it.name)}">${esc(it.name)}</div>
         <div class="slot-val">${fmtTradeVal(it.value)}</div>
         <div class="slot-tag">${esc(getItemTag(it))}</div>
@@ -970,7 +992,7 @@ function renderTradePicker() {
     const sub = it.robux ? `${it.robux.toLocaleString()} R$ • ${it.type === "perm" ? "Perm" : "Pass"}` : it.rarity;
     btn.innerHTML = `
       <div class="picker-top">
-        <div class="item-orb">${esc(it.code)}</div>
+        <div class="item-orb">${getTradeIconSvg(it)}</div>
         <div style="min-width:0">
           <div class="picker-name">${esc(it.name)}</div>
           <div class="picker-rarity">${esc(sub)}</div>
@@ -1006,22 +1028,6 @@ function closeTradePicker() {
   document.getElementById("tradeModal").classList.add("hidden");
 }
 
-function applyPreset(key) {
-  if (key === "kitsune-passes") {
-    tradeGive = [TRADE_ITEM_MAP.get("kitsune")];
-    tradeGet = [TRADE_ITEM_MAP.get("gp-2x-mastery"), TRADE_ITEM_MAP.get("gp-2x-money")];
-  } else if (key === "dough-storage") {
-    tradeGive = [TRADE_ITEM_MAP.get("dough"), TRADE_ITEM_MAP.get("buddha")];
-    tradeGet = [TRADE_ITEM_MAP.get("gp-storage")];
-  } else if (key === "dragon-notifier") {
-    tradeGive = [TRADE_ITEM_MAP.get("dragon-east")];
-    tradeGet = [TRADE_ITEM_MAP.get("gp-notifier")];
-  }
-  tradeGive = tradeGive.filter(Boolean);
-  tradeGet = tradeGet.filter(Boolean);
-  renderTrade();
-}
-
 document.getElementById("tradeSwapBtn").onclick = () => {
   const tmp = tradeGive;
   tradeGive = tradeGet;
@@ -1033,9 +1039,6 @@ document.getElementById("tradeClearBtn").onclick = () => {
   tradeGet = [];
   renderTrade();
 };
-document.querySelectorAll(".trade-preset-btn").forEach((btn) => {
-  btn.onclick = () => applyPreset(btn.dataset.preset);
-});
 document.getElementById("tradeModalClose").onclick = closeTradePicker;
 document.getElementById("tradeModalBackdrop").onclick = closeTradePicker;
 document.getElementById("tradeSearchInput").oninput = renderTradePicker;
