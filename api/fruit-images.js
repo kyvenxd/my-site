@@ -65,26 +65,110 @@ const BF_SEEDED = {
 };
 
 // Page-title lookups via MediaWiki prop=pageimages (automatically picks each wiki's main icon!)
+const KING_LEGACY_FILES = {
+  "kl-erebus": "Erebus Fruit.png",
+  "kl-pter": "Pteranodon Fruit.png",
+  "kl-dragon": "Dragon Fruit.png",
+  "kl-dough": "Dough Fruit.png",
+  "kl-phoenix": "Phoenix Fruit.png",
+  "kl-toy": "Toy Fruit.png",
+  "kl-demon": "Demon Fruit.png",
+  "kl-gate": "Gate Fruit.png",
+  "kl-melody": "Melody Fruit.png",
+  "kl-tree": "Tree Fruit.png",
+  "kl-venom": "Venom Fruit.png",
+  "kl-soul": "Soul Fruit.png",
+  "kl-gas": "Gas Fruit.png",
+  "kl-snow": "Snow Fruit.png",
+  "kl-ope": "Ope Fruit.png",
+  "kl-magnet": "Magnet Fruit.png",
+  "kl-gold": "Gold Fruit.png",
+  "kl-rumble": "Rumble Fruit.png",
+  "kl-mammoth": "Mammoth Fruit.png",
+  "kl-gravity": "Gravity Fruit.png",
+  "kl-leopard": "Leopard Fruit.png",
+  "kl-quake": "Quake Fruit.png",
+  "kl-string": "String Fruit.png",
+  "kl-love": "Love Fruit.png",
+  "kl-magma": "Magma Fruit.png",
+  "kl-light": "Light Fruit.png",
+  "kl-ice": "Ice Fruit.png",
+  "kl-flame": "Flame Fruit.png",
+  "kl-sand": "Sand Fruit.png",
+  "kl-dark": "Dark Fruit.png",
+  "kl-rubber": "Rubber Fruit.png",
+  "kl-buddha": "Buddha Fruit.png",
+  "kl-barrier": "Barrier Fruit.png",
+  "kl-paw": "Paw Fruit.png",
+  "kl-tele": "Telekinesis Fruit.png",
+  "kl-shadow": "Shadow Fruit.png",
+  "kl-spin": "Spin Fruit.png",
+  "kl-bomb": "Bomb Fruit.png",
+  "kl-spike": "Spike Fruit.png",
+  "kl-smoke": "Smoke Fruit.png",
+  "kl-giraffe": "Giraffe Fruit.png",
+  "kl-human": "Human Fruit.png",
+  "kl-notifier": "Fruit Notifier.png",
+  "kl-coffin": "Coffin Boat.png",
+  "kl-pose": "Legacy Pose.png",
+  "kl-2x-money": "2x Beli.png",
+  "kl-storage": "Fruit Storage.png",
+  "kl-bag": "Fruit Bag.png",
+};
+
 const PAGE_IMAGE_GAMES = {
   "king-legacy": {
     domains: ["king-piece.fandom.com", "king-legacy-official.fandom.com"],
+    files: KING_LEGACY_FILES,
     pages: {
-      "kl-dragon": "Dragon",
-      "kl-dough": "Dough",
-      "kl-phoenix": "Phoenix",
-      "kl-gate": "Gate",
-      "kl-toy": "Toy",
-      "kl-gravity": "Gravity",
-      "kl-magnet": "Magnet",
-      "kl-flare": "Flare",
-      "kl-snow": "Snow",
-      "kl-ice": "Ice",
-      "kl-magma": "Magma",
-      "kl-light": "Light",
+      "kl-erebus": "Erebus Fruit",
+      "kl-pter": "Pteranodon Fruit",
+      "kl-dragon": "Dragon Fruit",
+      "kl-dough": "Dough Fruit",
+      "kl-phoenix": "Phoenix Fruit",
+      "kl-toy": "Toy Fruit",
+      "kl-demon": "Demon Fruit",
+      "kl-gate": "Gate Fruit",
+      "kl-melody": "Melody Fruit",
+      "kl-tree": "Tree Fruit",
+      "kl-venom": "Venom Fruit",
+      "kl-soul": "Soul Fruit",
+      "kl-gas": "Gas Fruit",
+      "kl-snow": "Snow Fruit",
+      "kl-ope": "Ope Fruit",
+      "kl-magnet": "Magnet Fruit",
+      "kl-gold": "Gold Fruit",
+      "kl-rumble": "Rumble Fruit",
+      "kl-mammoth": "Mammoth Fruit",
+      "kl-gravity": "Gravity Fruit",
+      "kl-leopard": "Leopard Fruit",
+      "kl-quake": "Quake Fruit",
+      "kl-string": "String Fruit",
+      "kl-love": "Love Fruit",
+      "kl-magma": "Magma Fruit",
+      "kl-light": "Light Fruit",
+      "kl-ice": "Ice Fruit",
+      "kl-flame": "Flame Fruit",
+      "kl-sand": "Sand Fruit",
+      "kl-dark": "Dark Fruit",
+      "kl-rubber": "Rubber Fruit",
+      "kl-buddha": "Buddha Fruit",
+      "kl-barrier": "Barrier Fruit",
+      "kl-paw": "Paw Fruit",
+      "kl-tele": "Telekinesis Fruit",
+      "kl-shadow": "Shadow Fruit",
+      "kl-spin": "Spin Fruit",
+      "kl-bomb": "Bomb Fruit",
+      "kl-spike": "Spike Fruit",
+      "kl-smoke": "Smoke Fruit",
+      "kl-giraffe": "Giraffe Fruit",
+      "kl-human": "Human Fruit",
       "kl-notifier": "Fruit Notifier",
       "kl-coffin": "Coffin Boat",
       "kl-pose": "Legacy Pose",
-      "kl-2x-money": "2x Money",
+      "kl-2x-money": "2x Beli",
+      "kl-storage": "Fruit Storage",
+      "kl-bag": "Fruit Bag",
     },
   },
   "adopt-me": {
@@ -251,7 +335,26 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: `Unknown game key: ${game}`, images: {} });
     }
 
-    const images = await fetchByPageImages(cfg.domains, cfg.pages);
+    let images = {};
+    if (cfg.files) {
+      for (const domain of cfg.domains) {
+        const missingFiles = {};
+        for (const [id, file] of Object.entries(cfg.files)) {
+          if (!images[id]) missingFiles[id] = file;
+        }
+        if (!Object.keys(missingFiles).length) break;
+        const found = await fetchByFiles(domain, missingFiles, {});
+        Object.assign(images, found);
+      }
+    }
+    const remainingPages = {};
+    for (const [id, title] of Object.entries(cfg.pages)) {
+      if (!images[id]) remainingPages[id] = title;
+    }
+    if (Object.keys(remainingPages).length) {
+      const found = await fetchByPageImages(cfg.domains, remainingPages);
+      Object.assign(images, found);
+    }
     const missing = Object.keys(cfg.pages).filter((id) => !images[id]);
     return res.status(200).json({ game, count: Object.keys(images).length, images, missing });
   } catch (err) {
